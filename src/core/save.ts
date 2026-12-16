@@ -2,6 +2,7 @@
 import { newRecords, cleanRecords, type Records } from "../gameplay/recap";
 import { newCookbook, cleanCookbook, type Cookbook } from "../gameplay/cookbook";
 import { deserializeMastery, serializeMastery, newMasteryState, type SavedMastery } from "../gameplay/mastery";
+import { deserializeFlags, serializeFlags, newFlags, migrateLegacyChoices, type SavedFlags } from "../systems/flags";
 import { cleanEcoState, newEcoState, type EcoState } from "../gameplay/economy";
 export type { EcoState };
 /** v5 (lot 6) : maîtrise. v6 (lot F) : soirée en ville (townPhase "none" | "evening"), drapeaux de dialogue et discussions. */
@@ -39,6 +40,9 @@ export interface SaveData {
   playtime: number; updated: number;
   /** Maîtrise : records, notes, défis, astuces, compteurs (format de gameplay/mastery.ts, réparé par deserializeMastery). */
   mastery?: SavedMastery;
+  /** Drapeaux et décisions (systems/flags.ts, phase 2 / lot 3) — source unique des choix. Ajouté sans changer de
+   *  version : réparé par `deserializeFlags`, et l'ancien `choices` y est migré au chargement (champ conservé, plus écrit). */
+  flags: SavedFlags;
 }
 
 export function newSave(playerName = "Nouveau", look = 0): SaveData {
@@ -50,6 +54,7 @@ export function newSave(playerName = "Nouveau", look = 0): SaveData {
     townPhase: "none",
     playtime: 0, updated: Date.now(),
     mastery: serializeMastery(newMasteryState()),
+    flags: serializeFlags(newFlags()),
   };
 }
 
@@ -101,6 +106,8 @@ export function migrate(raw: any): SaveData | null {
   out.cookbook = cleanCookbook(d.cookbook);
   // Maîtrise (v5)
   out.mastery = serializeMastery(deserializeMastery(d.mastery));
+  // Drapeaux (phase 2 / lot 3) : état réparé, puis anciens choix de visites migrés (sans écraser une décision existante)
+  out.flags = serializeFlags(migrateLegacyChoices(deserializeFlags(d.flags), out.choices));
   // EcoState + townPhase (v4)
   out.eco = cleanEcoState(d.eco);
   out.townPhase = d.townPhase === "evening" ? "evening" : "none";

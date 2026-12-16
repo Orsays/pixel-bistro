@@ -16,7 +16,8 @@ npm run check   # typecheck (src + tests + scripts) → vitest → build
 | 1 — Nouvelle identité | ✅ Documents terminés | 16/12/2026 | `GAME_DESIGN_BIBLE.md`, `STORY_BIBLE.md` (30 jours, 5 révélations, 6 décisions, 3 fins), `CHARACTER_BIBLE.md`, `WORLD_BIBLE.md`. Ancienne bible archivée dans `docs/legacy/`. Rien n'est encore implémenté en jeu. |
 | 2 — lot 1 : maîtrise | ✅ Terminé et testé | 16/12/2026 | M1–M12 corrigés, écran Maîtrise, 21 tests unitaires + E2E navigateur |
 | 2 — lot 2 : revérification AUDIT_PHASE1 | ✅ Terminé et testé | 16/12/2026 | 12 points déjà corrigés dans le code, désormais vérifiés en jeu (`tests/e2e/world.mjs`, 20 contrôles) ; 1 nouveau bug trouvé et corrigé (note dorée qui volait la visée) |
-| 2 — lots suivants | ⏳ À faire | | drapeaux, relations, inventaire, quêtes, sauvegarde v7 |
+| 2 — lot 3 : drapeaux et conséquences | ✅ Terminé et testé | 16/12/2026 | `src/systems/flags.ts`, `src/data/consequences.ts` ; les 7 choix actuels ont des effets distincts et sont relus par la visite suivante ; 16 tests unitaires + E2E `story` (12 contrôles) |
+| 2 — lots suivants | ⏳ À faire | | relations, inventaire, quêtes, sauvegarde v7 |
 | 3 à 9 | ⏳ À faire | | voir roadmap |
 
 ## Phase 2 / lot 1 — Maîtrise (détail)
@@ -58,6 +59,28 @@ Chaque point a été relu dans le code actuel, puis vérifié **dans le jeu** (v
 
 **Erreurs de test corrigées en cours de route** (pas des bugs du jeu) : la première version du contrôle « mur est de l'étage » passait pour une mauvaise raison (le joueur butait sur la table U2, pas sur le mur) ; le départ a été déplacé et le contrôle exige maintenant x ∈ [2,8 ; 2,95].
 
+## Phase 2 / lot 3 — Drapeaux et conséquences (détail)
+**Problème de départ** : `save.choices[id] = "a" | "b"` était écrit à deux endroits (bouton de l'interface dans `screens.tsx` ET `closeDialog`), avec +5 € quelle que soit la réponse, et n'était jamais relu.
+
+**Fichiers** : nouveaux `src/systems/flags.ts` (module pur), `src/data/consequences.ts`, `tests/flags.test.ts`, `tests/e2e/story.mjs` ; modifiés `src/core/save.ts` (champ `flags`, réparation, migration), `src/gameplay/game.ts` (`chooseVisit`, `onVisit` → réplique selon les drapeaux, `closeDialog` délègue), `src/ui/screens.tsx` (le bouton appelle `game.chooseVisit`, plus d'écriture directe), `src/ui/store.ts` (`Dialog.textKey`), `src/ui/strings.ts` (12 répliques FR/EN + annonces d'effet), `scripts/e2e.mjs`.
+
+**`systems/flags.ts`** :
+- Drapeaux `string | number | boolean`, clés validées (`a.b_c`), historique (jour, origine) plafonné à 300 entrées.
+- Décisions (`decide`) : option validée, **définitive** (une 2e réponse est refusée → pas de double récompense), stockées sous `decision.<id>`.
+- Conditions déclaratives (`test`) : `eq`, `ne`, `in`, `set`, `gte`, `lte` (compteur absent = 0), `decision … is/in`, `all`, `any`, `not`.
+- Effets déclaratifs (`applyEffects`) : argent (≥ 0), réputation (0–100), `set`, `add` ; seuls les changements réels sont renvoyés (pour l'annonce).
+- Registre des 8 décisions de la bible (`STORY_DECISIONS`, marquées `planned` : scènes à écrire en phase 3+).
+
+**Contenu actuel (ancienne campagne)** : les 7 visites à choix donnent une petite récompense de valeur proche mais de nature différente selon la réponse (≈ +2 réputation ou ≈ +5 €, jamais punitive), annoncée par un message ; la visite suivante de 6 personnages (renard4, canard4, lapine4, ours4, grenouille4, cendre6) a une réplique propre à chaque réponse. `gruau6` (jour 30) n'a pas de visite suivante : effet immédiat seulement.
+
+**Sauvegarde** : pas de changement de version (v6). `flags` est réparé par `deserializeFlags` ; l'ancien `save.choices` est migré en décisions `visit_<id>` au chargement, sans écraser une décision existante ; le champ `choices` est conservé (lecture seule) pour pouvoir revenir en arrière.
+
+**Règle confirmée (existante, conservée)** : en plein service, la sauvegarde sûre est l'état d'avant le service ; une journée ratée est rejouée depuis cet état. Un choix fait pendant une journée non validée est donc annulé **avec** son gain, et la visite se rejoue : pas de demi-état. Testé en E2E.
+
+**Erreur de test corrigée en cours de route** : la 1re version de `story.mjs` attendait la décision dans une sauvegarde faite en plein service ; c'était une mauvaise hypothèse de ma part, pas un bug (voir règle ci-dessus). Le test vérifie maintenant les deux cas.
+
+**Limites** : les drapeaux de dialogue des boutiques (`eco.flags`, nombres) restent un système séparé, à rapprocher lors du lot « relations ». Aucune décision de la nouvelle histoire n'est encore jouable (contenu prévu en phase 3).
+
 **Scripts remplacés** : `audit/collide.mjs` et `audit/stairs2.mjs` (positions affichées sans verdict, `@sparticuz/chromium` Linux uniquement) sont couverts par `tests/e2e/world.mjs` ; conservés pour l'historique.
 
 ## Historique git
@@ -79,17 +102,17 @@ Déplacement 1re personne, cuisine, service, économie (stocks, fournisseurs, ma
 `npm run e2e` (`scripts/e2e.mjs`) démarre Vite sur un port libre, lance chaque parcours avec `E2E_URL`, puis arrête le serveur. Stable 3 fois sur 3 le 16/12/2026.
 - `tests/e2e/play.mjs` (réparé le 16/12) : premier lancement → menu « tickets » → Nouvelle partie → emplacement → nom → cinématique → burger simple cuisiné (assiette, pain, steak sur la plaque, tomate coupée) → client servi à la fenêtre → paiement. 20 vérifications, code de sortie 1 avec diagnostic et capture `docs/screens/play-echec.png` en cas d'échec. Les postes sont trouvés via `kitchen.byId` (aucune coordonnée en dur).
 - `tests/e2e/mastery.mjs` : maîtrise (12 vérifications).
+- `tests/e2e/story.mjs` : choix de dialogue cliqué → décision, effet annoncé, pas de double récompense, sauvegarde (en service / après journée validée), réplique suivante (12 vérifications, capture `docs/screens/story-consequence.png`).
 - `tests/e2e/world.mjs` : collisions, escalier, étage, occlusion (avec contre-épreuve), priorité des notes, Tab, sprint remappable, mode tactile B (20 vérifications).
 - Les autres scripts de `tests/e2e/` (flow, interact, logic, perf, shot, tour) et `audit/*.mjs` n'ont pas été revérifiés ; ils peuvent dépendre de l'ancien menu.
 
 ## Bugs connus (confirmés, non corrigés)
 - Aucun nouveau. Voir les tâches restantes.
-- Choix narratifs décoratifs (jamais relus).
 - Cave visible mais non interactive.
 - Équilibrage débutant trop dur (jours 2–15).
 
 ## Tâches restantes immédiates
-1. Phase 2, lot 3 : drapeaux et conséquences (`src/systems/flags.ts`) — rendre les choix narratifs effectifs (aujourd'hui `save.choices` n'est jamais relu).
+1. Phase 2, lot 4 : relations (paliers par personnage, lues par les conditions de `flags.ts`), en rapprochant `eco.flags` des boutiques.
 2. Rendre `scripts/balance.ts` exécutable : `vite-node` absent de `node_modules` (le README indique `npx vite-node`). Option : ajouter `tsx` ou `vite-node` en devDependency, puis script `npm run balance`. Le script a été retiré de `package.json` pour ne pas laisser une commande cassée.
 3. Mettre à jour README et QA_REPORT (chiffres obsolètes).
 

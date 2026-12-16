@@ -302,6 +302,20 @@ const VIS: Row[] = ns("visit", [
   ["gruau6", "Je vous dois des excuses. Presque. Disons… la moitié.", "I owe you an apology. Almost. Let's say… half."],
   ["gruau6.a", "On accepte la moitié", "We accept half"], ["gruau6.b", "Goûtez d'abord la soupe", "Taste the soup first"],
   ["gruau6.ra", "Alors moitié-moitié sur l'addition. Allons !", "Then half-half on the bill. Let's go!"], ["gruau6.rb", "…C'est elle. C'est exactement elle. Merci.", "…It's her. It's exactly hers. Thank you."],
+  // Répliques qui se souviennent du choix précédent (data/consequences.ts, phase 2 / lot 3)
+  ["renard4.after_a", "Mon article titrait « L'amour en sauce ». Depuis, FastFoodix colle des affiches partout. Le quartier est nerveux.", "My review was titled “Love in the sauce”. Since then, FastFoodix has flyers everywhere. The neighbourhood is nervous."],
+  ["renard4.after_b", "Ta moutarde a fait jaser tout le quartier. FastFoodix a dû l'entendre : ses affiches sont partout.", "Your mustard got the whole neighbourhood talking. FastFoodix must have heard: its flyers are everywhere."],
+  ["canard4.after_a", "Depuis que j'ai lu la lettre d'Odette à voix haute, on me la redemande à chaque tournée. Même sous la neige !", "Since I read Odette's letter aloud, everyone asks for it on my rounds. Even in the snow!"],
+  ["canard4.after_b", "J'ai gardé ton secret : personne ne sait ce que dit la lettre d'Odette. La montagne est sous la neige.", "I kept your secret: nobody knows what Odette's letter says. The mountain is under snow."],
+  ["lapine4.after_a", "Depuis que je sais pour les épices sous la cuisine, je tricote en rêvant. Des bonnets pour ton équipe !", "Since I know about the spices under the kitchen, I knit while dreaming. Hats for your team!"],
+  ["lapine4.after_b", "Tu m'as gardé ma part de tarte ? En échange : des bonnets pour ton équipe.", "Did you save my slice of pie? In return: hats for your team."],
+  ["ours4.after_a", "Gaston a perdu le goût de la chaîne… moi pas celui de ta soupe. Pour la tempête, j'ai rempli ma camionnette.", "Gaston lost his taste for the assembly line… I haven't lost mine for your soup. For the storm, I've filled my van."],
+  ["ours4.after_b", "Gaston ne parle toujours pas. Alors je fais pour deux : bois et soupe plein la camionnette pour la tempête.", "Gaston still won't talk. So I'm doing it for two: a van full of wood and soup for the storm."],
+  ["grenouille4.after_a", "Depuis notre visite, la cave est tranquille. Elle attend les lanternes, je l'ai entendue.", "Since our visit, the cellar is quiet. It's waiting for the lanterns, I heard it."],
+  ["grenouille4.after_b", "Je ne suis pas descendue, promis. Mais j'ai collé l'oreille à la trappe : la cave attend les lanternes.", "I didn't go down, promise. But I pressed my ear to the hatch: the cellar is waiting for the lanterns."],
+  ["cendre6.after_a", "L'indice clair a fait son œuvre : la trappe est visible. Je n'y suis pour rien. Presque.", "The clear hint did its job: the hatch is visible. Nothing to do with me. Almost."],
+  ["cendre6.after_b", "Énigme résolue : la trappe est visible. Ce qui chantait sous les pieds attend son heure.", "Riddle solved: the hatch is visible. What sang under your feet is waiting for its moment."],
+  ["effectRep", "Réputation +{n}", "Reputation +{n}"], ["effectMoney", "+{n} €", "+{n} €"],
   ["odette1", "Mes chéri·es ! La neige m'a retenue, pas le cœur. Rallumons tout ça ensemble !", "My dears! The snow held me back, not my heart. Let's light it all up together!"],
 ]);
 

@@ -36,6 +36,8 @@ import type { Floater } from "../ui/store";
 // Soirée en ville et boutiques (lot F)
 import { TownController } from "./town";
 import { deliver, consumeBoosts, boostFx } from "./economy";
+import { decide, applyEffects } from "../systems/flags";
+import { visitDecision, visitLineKey, VISIT_CHOICE_EFFECTS } from "../data/consequences";
 // Maîtrise (Lot 6)
 import { emptyMastery, beginService, recordOrder, tickFlow, endService, checkTipUnlocks, serializeMastery, deserializeMastery, type MasteryState, type ChallengeType, type TipContext } from "./mastery";
 
@@ -503,11 +505,22 @@ export class Game {
   // ------------------------------------------------------------------ histoire / notes
   onVisit(id: string) {
     const v = VISITS.find((x) => x.id === id); if (!v || ui.get().dialog) return;
-    const lines = [{ char: v.char, lineKey: "visit." + id, choices: v.choice ? [{ key: "a", reply: `visit.${id}.ra` }, { key: "b", reply: `visit.${id}.rb` }] : undefined }];
+    const lines = [{ char: v.char, lineKey: "visit." + id, textKey: visitLineKey(id, this.save.flags), choices: v.choice ? [{ key: "a", reply: `visit.${id}.ra` }, { key: "b", reply: `visit.${id}.rb` }] : undefined }];
     this.save.seen.push("v:" + id); this.paused = true; input.active = false; input.releaseLock();
     ui.set({ dialog: lines[0], paused: true });
   }
-  closeDialog(choice?: string, id?: string) { if (choice && id) { this.save.choices[id] = choice; this.save.money += 5; } this.paused = false; input.active = true; ui.set({ dialog: null, paused: false }); if (getSettings().controls === "pc") input.requestLock(); }
+  /** Réponse à une visite à choix : décision définitive + effets de data/consequences.ts, annoncés au joueur.
+   *  Seule voie d'écriture des choix (avant : interface ET closeDialog écrivaient `save.choices` avec +5 € fixe). */
+  chooseVisit(id: string, option: string): boolean {
+    const def = visitDecision(id), fx = VISIT_CHOICE_EFFECTS[id]?.[option as "a" | "b"];
+    if (!def || !fx) { console.warn("[Pixel Bistro] choix de visite inconnu", id, option); return false; }
+    if (!decide(this.save.flags, def, option, this.save.day).ok) return false; // déjà décidé : pas de double récompense
+    const applied = applyEffects(this.save, fx, this.save.day, "visit." + id);
+    const parts = applied.flatMap((a) => (a.type === "rep" && a.delta ? [t("visit.effectRep", { n: Math.round(a.delta) })] : a.type === "money" && a.delta ? [t("visit.effectMoney", { n: a.delta })] : []));
+    if (parts.length) this.say(parts.join(" · "));
+    return true;
+  }
+  closeDialog(choice?: string, id?: string) { if (choice && id) this.chooseVisit(id, choice); this.paused = false; input.active = true; ui.set({ dialog: null, paused: false }); if (getSettings().controls === "pc") input.requestLock(); }
   spawnNotes() {
     this.clearNotes();
     const left = COLLECTIBLES.filter((c) => c.day <= this.save.day && !this.save.found.includes(c.id)).slice(0, 3);

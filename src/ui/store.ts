@@ -22,7 +22,8 @@ export interface Hud {
  * tampon (« Parfait ! ») près des tickets. x, y en pixels écran ; dx, dy = trajet de la pièce ; delay en secondes.
  */
 export interface Floater { id: number; kind: "text" | "coin" | "stamp"; text?: string; cls?: string; x: number; y: number; dx?: number; dy?: number; delay?: number; born: number }
-export interface Dialog { char: string; lineKey: string; choices?: { key: string; reply: string }[]; sub?: string }
+/** `lineKey` identifie la visite (« visit.renard4 ») ; `textKey` est la réplique affichée (variante selon les drapeaux). */
+export interface Dialog { char: string; lineKey: string; textKey?: string; choices?: { key: string; reply: string }[]; sub?: string }
 /** Dialogue avec un vendeur (lot F) : tout est déjà traduit et prêt à afficher. */
 export interface ShopDialog {
   shopId: string; shopName: string; vendor: string; species: string;

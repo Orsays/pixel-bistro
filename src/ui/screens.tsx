@@ -94,9 +94,9 @@ export function Dialogue() {
     <div className="dialog">
       <Portrait species={nm?.species ?? "owl"} />
       <div className="dbody"><b>{t("char." + dialog.char)}</b>
-        <p>{reply ? t(reply) : t(dialog.lineKey)}</p>
+        <p>{reply ? t(reply) : t(dialog.textKey ?? dialog.lineKey)}</p>
         <div className="row">
-          {!reply && dialog.choices ? dialog.choices.map((c) => <Btn key={c.key} onClick={() => { setReply(c.reply); game.save.choices[id] = c.key; game.save.money += 5; }}>{t(`${dialog.lineKey}.${c.key}`)}</Btn>) : <Btn kind="primary" onClick={() => game.closeDialog()}>{t("ui.nextLine")}</Btn>}
+          {!reply && dialog.choices ? dialog.choices.map((c) => <Btn key={c.key} onClick={() => { setReply(c.reply); game.chooseVisit(id, c.key); }}>{t(`${dialog.lineKey}.${c.key}`)}</Btn>) : <Btn kind="primary" onClick={() => game.closeDialog()}>{t("ui.nextLine")}</Btn>}
         </div>
       </div>
     </div>
