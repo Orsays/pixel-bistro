@@ -1,0 +1,47 @@
+{
+  "skills": {
+    "algorithmic-art": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "4a85abfeaa09f2dd2c4b76c85d57b65f61dc10d55c3cca245989cee8897c2be5",
+      "skillPath": "skills/algorithmic-art/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "canvas-design": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "1866477474e694f562261008bb6a817e53f027b6347b062fbd1e2ee2eb83f20d",
+      "skillPath": "skills/canvas-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "frontend-design": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "game-forge": {
+      "commit": "881af0b776dd7e54668aed8cfff45190d88dabca",
+      "computedHash": "b920acddd0948c8419810e277f946aefaa4ef9fa7c153b0b406faf63c56d427d",
+      "skillPath": "skills/game-forge/SKILL.md",
+      "source": "efeislekel/game-forge-claude-skill",
+      "sourceType": "github"
+    },
+    "skill-creator": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "2d7f889e6ae93c6c27d699856942c336b5b8644537496987d5571043d059b1dc",
+      "skillPath": "skills/skill-creator/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "webapp-testing": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "48cd9a742a59250edec6db89cf081ef5465f365e2133f6d6c5e29c380b754b7d",
+      "skillPath": "skills/webapp-testing/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

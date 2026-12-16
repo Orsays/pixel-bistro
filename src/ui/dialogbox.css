@@ -1,0 +1,62 @@
+/* Boîte de dialogue des vendeurs (lot F) — palette du jeu, lisible, sans dépendances. */
+.dlg {
+  position: absolute; left: 50%; bottom: 3vh; transform: translateX(-50%);
+  width: min(920px, 94vw); display: flex; gap: 14px; align-items: stretch;
+  background: #f6e7c8; color: #2e1d2b; border: 3px solid #4a2b22; border-radius: 10px;
+  box-shadow: 0 6px 0 #4a2b22, 0 14px 30px rgba(39, 48, 74, .45);
+  padding: 12px 14px; z-index: 30; font-size: calc(16px * var(--ts, 1));
+  animation: dlg-in .22s ease-out;
+}
+.dlg-dim { opacity: .35; pointer-events: none; filter: saturate(.6); }
+@keyframes dlg-in { from { transform: translate(-50%, 16px); opacity: 0 } to { transform: translate(-50%, 0); opacity: 1 } }
+
+.dlg-portrait {
+  flex: 0 0 auto; width: 104px; height: 104px; align-self: flex-start;
+  display: grid; place-items: center; background: #ecd0a0; border: 3px solid #7a4528; border-radius: 8px;
+}
+.dlg-portrait .ico, .dlg-portrait svg { width: 84px; height: 84px; image-rendering: pixelated; }
+.dlg-portrait.mood-happy { animation: dlg-hop .5s ease-in-out infinite alternate; background: #fbf0b8; }
+.dlg-portrait.mood-angry { animation: dlg-shake .35s linear 2; background: #e9a8a0; }
+.dlg-portrait.mood-work { background: #cfe3c0; }
+@keyframes dlg-hop { from { transform: translateY(0) } to { transform: translateY(-5px) } }
+@keyframes dlg-shake { 0%, 100% { transform: translateX(0) } 25% { transform: translateX(-3px) } 75% { transform: translateX(3px) } }
+
+.dlg-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.dlg-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+.dlg-name { font-size: 1.15em; color: #c4551f; }
+.dlg-shop { color: #7a4528; }
+.dlg-meta { display: flex; gap: 10px; align-items: center; font-size: .85em; }
+.dlg-rel { display: inline-flex; align-items: center; gap: 1px; }
+.dlg-rel .ico, .dlg-rel svg { width: 14px; height: 14px; }
+.dlg-off { background: #a8c23e; color: #2e1d2b; padding: 1px 6px; border-radius: 4px; font-weight: bold; }
+.dlg-money { display: inline-flex; align-items: center; gap: 4px; font-weight: bold; }
+.dlg-money .ico, .dlg-money svg { width: 18px; height: 18px; }
+
+.dlg-text { margin: 0; min-height: 3.2em; line-height: 1.45; cursor: default; }
+.dlg-caret { animation: dlg-blink .6s steps(1) infinite; color: #c4551f; }
+@keyframes dlg-blink { 50% { opacity: 0 } }
+
+.dlg-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px; }
+.dlg-choice {
+  display: flex; align-items: center; gap: 8px; text-align: left; cursor: pointer;
+  background: #fbf0b8; color: #2e1d2b; border: 2px solid #c98a4b; border-radius: 6px; padding: 6px 10px;
+  font: inherit; transition: transform .08s, background .08s;
+}
+.dlg-choice:hover, .dlg-choice.sel { background: #f0be3c; border-color: #4a2b22; transform: translateX(2px); outline: none; }
+.dlg-choice.tone-info { background: #cfe3c0; border-color: #5fa38a; }
+.dlg-choice.tone-info.sel, .dlg-choice.tone-info:hover { background: #9bc79a; }
+.dlg-choice.tone-close { background: #ecd0a0; border-color: #a8643a; }
+.dlg-choice.off { opacity: .5; cursor: not-allowed; transform: none; background: #ecd0a0; }
+.dlg-num { flex: 0 0 auto; width: 1.4em; height: 1.4em; display: grid; place-items: center; border-radius: 4px; background: #4a2b22; color: #f6e7c8; font-size: .75em; }
+.dlg-label { flex: 1; }
+.dlg-why { color: #9e2f2b; font-size: .78em; }
+.dlg-hint { font-size: .75em; color: #7a4528; opacity: .85; }
+
+@media (max-width: 640px) {
+  .dlg { flex-direction: column; bottom: 1vh; }
+  .dlg-portrait { width: 64px; height: 64px; }
+  .dlg-portrait .ico, .dlg-portrait svg { width: 52px; height: 52px; }
+  .dlg-choices { grid-template-columns: 1fr; }
+  .dlg-hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .dlg, .dlg-portrait { animation: none !important; } }

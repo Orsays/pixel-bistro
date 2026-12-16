@@ -1,0 +1,140 @@
+// Sauvegarde : 3 emplacements localStorage, versionnée, migrations, export/import fichier, résistante aux corruptions.
+import { newRecords, cleanRecords, type Records } from "../gameplay/recap";
+import { newCookbook, cleanCookbook, type Cookbook } from "../gameplay/cookbook";
+import { deserializeMastery } from "../gameplay/mastery";
+import { cleanEcoState, newEcoState, type EcoState } from "../gameplay/economy";
+export type { EcoState };
+/** v5 (lot 6) : maîtrise. v6 (lot F) : soirée en ville (townPhase "none" | "evening"), drapeaux de dialogue et discussions. */
+export const SAVE_VERSION = 6;
+
+export interface EmpState { hired: boolean; level: number; mood: number; order: string; bond: number }
+export interface BoardEntry { days: number; money: number; date: string }
+export type TownPhase = "none" | "evening";
+
+export interface SaveData {
+  v: number; playerName: string; look: number; restaurant: string;
+  day: number; money: number; rep: number; stars: Record<string, number>; fails: number; completed: number;
+  upgrades: string[]; emp: Record<string, EmpState>; found: string[]; seen: string[]; choices: Record<string, string>;
+  tutorialDone: boolean; endless: { unlocked: boolean; best: number; day: number; board: BoardEntry[] };
+  /** Records personnels sur une journée (bilan) — ajouté sans changer de version : réparé par `migrate`. */
+  records: Records;
+  /** Livre de recettes : statistiques par recette et recettes épinglées (v3). */
+  cookbook: Cookbook;
+  /** Économie de la ville (Lot F/H) : relations, marchandage, livraisons, consommables. */
+  eco: EcoState;
+  /** "evening" : la journée est validée et la soirée en ville n'est pas terminée (reprise en ville au chargement). */
+  townPhase: TownPhase;
+  /** Sauvegarde mi-journée (Lot 12) — marqueur pour reprise chaude. */
+  _midDay?: boolean;
+  _midDayTime?: number;
+  _midDayFrac?: number;
+  /** Provisions actives pendant le service sauvegardé (le panier, lui, est déjà vidé au début du service). */
+  _midDayBoosts?: string[];
+  /** État complet du service pour reprise exacte (Lot 12). */
+  service?: any;
+  kitchen?: any;
+  player?: any;
+  time?: number;
+  frac?: number;
+  playtime: number; updated: number;
+  /** Maîtrise (Lot 6) : chaîne perfection, Flow, notes, défis, astuces. */
+  mastery?: any;
+}
+
+export function newSave(playerName = "Nouveau", look = 0): SaveData {
+  return {
+    v: SAVE_VERSION, playerName, look, restaurant: "Le Bistro des Lanternes", day: 1, money: 40, rep: 20, stars: {}, fails: 0, completed: 0,
+    upgrades: [], emp: {}, found: [], seen: [], choices: {}, tutorialDone: false,
+    endless: { unlocked: false, best: 0, day: 31, board: [] }, records: newRecords(), cookbook: newCookbook(),
+    eco: newEcoState(),
+    townPhase: "none",
+    playtime: 0, updated: Date.now(),
+    mastery: { chain: { current: 0, best: 0, bestEver: 0 }, flow: { active: false, meter: 0, timeInFlow: 0, bestTime: 0 }, grades: {}, challenges: {}, tips: [], totalScore: 0, serviceStats: { perfectOrders: 0, totalOrders: 0, maxChain: 0, flowTime: 0, noBurnServices: 0 } },
+  };
+}
+
+type Mig = (d: any) => any;
+/** Migrations successives : MIGRATIONS[n] transforme la version n en n+1. */
+export const MIGRATIONS: Record<number, Mig> = {
+  0: (d) => ({ ...d, v: 1, upgrades: d.upgrades ?? [], found: d.found ?? [] }),
+  1: (d) => ({ ...d, v: 2, choices: d.choices ?? {}, look: d.look ?? 0, completed: d.completed ?? Math.max(0, (d.day ?? 1) - 1),
+    endless: d.endless ?? { unlocked: false, best: 0, day: 31, board: [] } }),
+  2: (d) => ({ ...d, v: 3, cookbook: d.cookbook ?? newCookbook() }),
+  // Avant : l'économie était remise à zéro même si elle existait déjà (achats en attente perdus).
+  3: (d) => ({ ...d, v: 4, eco: d.eco ?? newEcoState(), townPhase: "none" }),
+  4: (d) => ({ ...d, v: 5, mastery: d.mastery ?? null }),
+  // v6 : les anciennes phases « morning » / « shopfront » n'existent plus ; une partie arrêtée en boutique reprend en ville.
+  5: (d) => ({ ...d, v: 6, townPhase: d.townPhase === "evening" || d.townPhase === "shopfront" ? "evening" : "none", currentShopId: undefined }),
+};
+
+export function migrate(raw: any): SaveData | null {
+  if (!raw || typeof raw !== "object") return null;
+  let d = raw;
+  let guard = 0;
+  while ((d.v ?? 0) < SAVE_VERSION && guard++ < 20) { const m = MIGRATIONS[d.v ?? 0]; if (!m) return null; d = m(d); } // version inconnue → rejet propre
+  if (typeof d.day !== "number" || typeof d.money !== "number" || !Number.isFinite(d.day)) return null;
+  // Validation / réparation douce des champs
+  const base = newSave(d.playerName);
+  const out: SaveData = { ...base, ...d, v: SAVE_VERSION };
+  // Réparation des valeurs aberrantes (avant : NaN passait le contrôle « typeof number », objets non vérifiés)
+  const num = (v: unknown, def: number) => (typeof v === "number" && Number.isFinite(v) ? v : def);
+  out.day = Math.min(Math.max(1, Math.floor(num(d.day, 1))), 9999);
+  out.money = Math.max(0, Math.floor(num(d.money, base.money)));
+  out.rep = Math.min(100, Math.max(0, num(d.rep, base.rep)));
+  out.fails = Math.max(0, Math.floor(num(d.fails, 0)));
+  out.completed = Math.min(Math.max(0, Math.floor(num(d.completed, out.day - 1))), out.day);
+  out.playtime = Math.max(0, num(d.playtime, 0));
+  const strArr = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+  out.upgrades = strArr(d.upgrades); out.found = strArr(d.found); out.seen = [...new Set(strArr(d.seen))];
+  const obj = (v: unknown): Record<string, any> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, any>) : {});
+  out.stars = Object.fromEntries(Object.entries(obj(d.stars)).filter(([, v]) => typeof v === "number" && v >= 0 && v <= 3));
+  out.choices = Object.fromEntries(Object.entries(obj(d.choices)).filter(([, v]) => typeof v === "string"));
+  out.emp = Object.fromEntries(Object.entries(obj(d.emp)).filter(([, e]) => e && typeof e === "object").map(([k, e]) => [k, {
+    hired: !!e.hired, level: Math.max(0, Math.floor(num(e.level, 0))), mood: Math.min(1, Math.max(0, num(e.mood, 0.8))), order: typeof e.order === "string" ? e.order : "both", bond: Math.max(0, num(e.bond, 0)),
+  }]));
+  const en = obj(d.endless);
+  out.endless = { unlocked: !!en.unlocked, best: Math.max(0, num(en.best, 0)), day: Math.max(31, Math.floor(num(en.day, 31))), board: Array.isArray(en.board) ? en.board.filter((b: any) => b && typeof b.days === "number") : [] };
+  if (typeof out.playerName !== "string") out.playerName = base.playerName;
+  if (typeof out.restaurant !== "string") out.restaurant = base.restaurant;
+  out.tutorialDone = !!out.tutorialDone;
+  out.records = cleanRecords(d.records);
+  out.cookbook = cleanCookbook(d.cookbook);
+  // Maîtrise (v5)
+  out.mastery = deserializeMastery(d.mastery);
+  // EcoState + townPhase (v4)
+  out.eco = cleanEcoState(d.eco);
+  out.townPhase = d.townPhase === "evening" ? "evening" : "none";
+  if (d._midDayBoosts !== undefined) out._midDayBoosts = [...new Set(strArr(d._midDayBoosts))].slice(0, 16);
+  delete (out as any).currentShopId;
+  return out;
+}
+
+const slotKey = (n: number) => `pixelbistro.slot.${n}`;
+const read = (key: string): SaveData | null => { try { const s = localStorage.getItem(key); return s ? migrate(JSON.parse(s)) : null; } catch { return null; } };
+/** Charge un emplacement ; si la sauvegarde principale est illisible, repli sur la copie de secours (sauvegarde précédente). */
+export function loadSlot(n: number): SaveData | null {
+  let main: string | null = null; try { main = localStorage.getItem(slotKey(n)); } catch { /* stockage indisponible */ }
+  return main === null ? null : read(slotKey(n)) ?? read(slotKey(n) + ".bak");
+}
+/** Écrit un emplacement. La copie de secours reçoit la sauvegarde PRÉCÉDENTE valide (avant : copie identique écrite
+ *  en même temps et jamais relue — elle ne protégeait de rien). */
+export function writeSlot(n: number, d: SaveData) {
+  d.updated = Date.now();
+  try {
+    const prev = localStorage.getItem(slotKey(n));
+    if (prev && read(slotKey(n))) localStorage.setItem(slotKey(n) + ".bak", prev);
+    localStorage.setItem(slotKey(n), JSON.stringify(d)); return true;
+  } catch (e) { console.warn("[Pixel Bistro] sauvegarde impossible (stockage plein ou bloqué)", e); return false; }
+}
+export const deleteSlot = (n: number) => { try { localStorage.removeItem(slotKey(n)); localStorage.removeItem(slotKey(n) + ".bak"); } catch { /* stockage indisponible */ } };
+export const exportSave = (d: SaveData) => JSON.stringify({ game: "pixel-bistro", ...d });
+export function importSave(text: string): SaveData | null {
+  try { const o = JSON.parse(text); return o?.game === "pixel-bistro" ? migrate(o) : null; } catch { return null; }
+}
+export function downloadSave(d: SaveData) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([exportSave(d)], { type: "application/json" }));
+  a.download = "pixel-bistro-save.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}

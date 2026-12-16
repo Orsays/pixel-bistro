@@ -1,0 +1,538 @@
+[1/146] ambience/cutlery_clink.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[2/146] ambience/kitchen_hum.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+C:\Users\orsay\AppData\Roaming\Python\Python314\site-packages\librosa\core\pitch.py:104: UserWarning: Trying to estimate tuning from empty frequency set.
+  return pitch_tuning(
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[3/146] ambience/restaurant_murmur.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[4/146] music/afternoon.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[5/146] music/closing.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[6/146] music/finale.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[7/146] music/menu.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[8/146] music/morning.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[9/146] music/service_intense.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[10/146] music/service_normal.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[11/146] sfx/customers/customer_arrive_00.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[12/146] sfx/customers/customer_arrive_01.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[13/146] sfx/customers/customer_arrive_02.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[14/146] sfx/customers/customer_leave.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[15/146] sfx/customers/customer_upset.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[16/146] sfx/customers/customer_wait_00.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[17/146] sfx/customers/customer_wait_01.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[18/146] sfx/doors/door_close_00.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[19/146] sfx/doors/door_close_01.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[20/146] sfx/doors/door_close_02.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[21/146] sfx/doors/door_close_03.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[22/146] sfx/doors/door_creak_00.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[23/146] sfx/doors/door_creak_01.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[24/146] sfx/doors/door_creak_02.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[25/146] sfx/doors/door_locked_00.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[26/146] sfx/doors/door_locked_01.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[27/146] sfx/doors/door_open_00.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[28/146] sfx/doors/door_open_01.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[29/146] sfx/doors/door_open_02.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[30/146] sfx/doors/door_open_03.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[31/146] sfx/footsteps/carpet/step_carpet_00.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[32/146] sfx/footsteps/carpet/step_carpet_01.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+C:\Users\orsay\AppData\Roaming\Python\Python314\site-packages\librosa\core\pitch.py:104: UserWarning: Trying to estimate tuning from empty frequency set.
+  return pitch_tuning(
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[33/146] sfx/footsteps/carpet/step_carpet_02.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[34/146] sfx/footsteps/carpet/step_carpet_03.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[35/146] sfx/footsteps/carpet/step_carpet_04.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[36/146] sfx/footsteps/carpet/step_carpet_05.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[37/146] sfx/footsteps/carpet/step_carpet_06.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[38/146] sfx/footsteps/carpet/step_carpet_07.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[39/146] sfx/footsteps/cobble/step_cobble_00.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[40/146] sfx/footsteps/cobble/step_cobble_01.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[41/146] sfx/footsteps/cobble/step_cobble_02.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[42/146] sfx/footsteps/cobble/step_cobble_03.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[43/146] sfx/footsteps/cobble/step_cobble_04.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[44/146] sfx/footsteps/cobble/step_cobble_05.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[45/146] sfx/footsteps/cobble/step_cobble_06.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[46/146] sfx/footsteps/cobble/step_cobble_07.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[47/146] sfx/footsteps/grass/step_grass_00.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[48/146] sfx/footsteps/grass/step_grass_01.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[49/146] sfx/footsteps/grass/step_grass_02.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[50/146] sfx/footsteps/grass/step_grass_03.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[51/146] sfx/footsteps/grass/step_grass_04.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[52/146] sfx/footsteps/grass/step_grass_05.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[53/146] sfx/footsteps/grass/step_grass_06.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[54/146] sfx/footsteps/grass/step_grass_07.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[55/146] sfx/footsteps/tile/step_tile_00.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[56/146] sfx/footsteps/tile/step_tile_01.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[57/146] sfx/footsteps/tile/step_tile_02.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[58/146] sfx/footsteps/tile/step_tile_03.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[59/146] sfx/footsteps/tile/step_tile_04.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[60/146] sfx/footsteps/tile/step_tile_05.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[61/146] sfx/footsteps/tile/step_tile_06.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[62/146] sfx/footsteps/tile/step_tile_07.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[63/146] sfx/footsteps/wood/step_wood_00.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[64/146] sfx/footsteps/wood/step_wood_01.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[65/146] sfx/footsteps/wood/step_wood_02.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[66/146] sfx/footsteps/wood/step_wood_03.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[67/146] sfx/footsteps/wood/step_wood_04.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[68/146] sfx/footsteps/wood/step_wood_05.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[69/146] sfx/footsteps/wood/step_wood_06.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[70/146] sfx/footsteps/wood/step_wood_07.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[71/146] sfx/kitchen/blender.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[72/146] sfx/kitchen/chop_00.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[73/146] sfx/kitchen/chop_01.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[74/146] sfx/kitchen/chop_02.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[75/146] sfx/kitchen/chop_03.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[76/146] sfx/kitchen/chop_04.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[77/146] sfx/kitchen/chop_05.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[78/146] sfx/kitchen/chop_06.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[79/146] sfx/kitchen/chop_07.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[80/146] sfx/kitchen/fry_00.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[81/146] sfx/kitchen/fry_01.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[82/146] sfx/kitchen/fry_02.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[83/146] sfx/kitchen/fry_03.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[84/146] sfx/kitchen/oven_ding.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[85/146] sfx/kitchen/oven_hum.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[86/146] sfx/kitchen/pour_00.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[87/146] sfx/kitchen/pour_01.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[88/146] sfx/kitchen/pour_02.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[89/146] sfx/kitchen/sizzle_00.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[90/146] sfx/kitchen/sizzle_01.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[91/146] sfx/kitchen/sizzle_02.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[92/146] sfx/kitchen/sizzle_03.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[93/146] sfx/money/bill.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[94/146] sfx/money/coin_00.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[95/146] sfx/money/coin_01.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[96/146] sfx/money/coin_02.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[97/146] sfx/money/coin_03.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[98/146] sfx/money/register_open.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[99/146] sfx/plates/dirty_plate_00.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[100/146] sfx/plates/dirty_plate_01.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[101/146] sfx/plates/dirty_plate_02.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[102/146] sfx/plates/plate_set_00.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[103/146] sfx/plates/plate_set_01.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[104/146] sfx/plates/plate_set_02.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[105/146] sfx/plates/plate_set_03.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[106/146] sfx/plates/plate_set_04.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[107/146] sfx/plates/plate_set_05.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[108/146] sfx/plates/plate_slide.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[109/146] sfx/plates/plate_stack.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[110/146] sfx/ui/back.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[111/146] sfx/ui/click.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[112/146] sfx/ui/confirm.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[113/146] sfx/ui/error.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[114/146] sfx/ui/hover.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[115/146] sfx/ui/notification.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[116/146] synthesized/alarm_loop.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[117/146] synthesized/chirp_down.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[118/146] synthesized/chirp_up.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[119/146] synthesized/chirp_updown.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[120/146] synthesized/drone_loop.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[121/146] synthesized/heartbeat_fast.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[122/146] synthesized/heartbeat_rest.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[123/146] synthesized/stinger_00.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[124/146] synthesized/stinger_01.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[125/146] synthesized/stinger_02.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[126/146] synthesized/ui_back.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[127/146] synthesized/ui_blip.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[128/146] weather/birds.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[129/146] weather/rain_heavy.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[130/146] weather/rain_light.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[131/146] weather/rain_on_roof.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[132/146] weather/rain_on_windows.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[133/146] weather/runoff.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[134/146] weather/snow_wind.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[135/146] weather/street_life.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[136/146] weather/thunder_close_00.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[137/146] weather/thunder_close_01.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[138/146] weather/thunder_close_02.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[139/146] weather/thunder_close_03.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[140/146] weather/thunder_distant_00.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[141/146] weather/thunder_distant_01.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[142/146] weather/thunder_distant_02.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[143/146] weather/thunder_distant_03.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[144/146] weather/wind_gusts.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[145/146] weather/wind_light.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[146/146] weather/wind_winter.wav
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+[listen] faster_whisper decode unavailable (TypeError); using PyAV directly
+# Écoute en lot (skill listen-audio)
+
+146 fichiers analysés.
+
+## Par catégorie
+
+| catégorie | n | RMS méd. dBFS | pic max | centroïde méd. Hz | aigus >2 kHz méd. % | attaque méd. ms |
+|---|---|---|---|---|---|---|
+| ambience | 3 | -25.2 | -9.1 | 949 | 0.4 | 0.1 |
+| music | 7 | -18.7 | -4.1 | 514 | 0.1 | 0.0 |
+| sfx/customers | 7 | -23.6 | -8.5 | 409 | 0.0 | 16.6 |
+| sfx/doors | 13 | -25.1 | -8.6 | 575 | 0.0 | 1.5 |
+| sfx/footsteps | 40 | -31.9 | -16.8 | 799 | 0.0 | 0.4 |
+| sfx/kitchen | 22 | -26.25 | -9.2 | 1601 | 2.2 | 1.85 |
+| sfx/money | 6 | -19.8 | -5.2 | 3478 | 100.0 | 0.55 |
+| sfx/plates | 11 | -22.2 | -6.6 | 2213 | 73.0 | 0.5 |
+| sfx/ui | 6 | -20.200000000000003 | -7.7 | 1025 | 0.0 | 0.4 |
+| synthesized | 12 | -22.45 | -9.2 | 832 | 0.0 | 1.45 |
+| weather | 19 | -26.2 | -1.0 | 407 | 0.0 | 0.0 |
+
+## Musiques
+
+| fichier | durée s | RMS | tempo | tonalité | centroïde | aigus % | raccord dB |
+|---|---|---|---|---|---|---|---|
+| music/afternoon.wav | 117.6 | -18.8 | 152.0 | C minor | 571 | 0.1 | 1.1 |
+| music/closing.wav | 86.6 | -18.6 | 68.0 | A minor | 441 | 0.0 | 0.6 |
+| music/finale.wav | 176.6 | -18.6 | 103.4 | C major | 1718 | 0.3 | -0.4 |
+| music/menu.wav | 87.6 | -18.8 | 152.0 | C major | 388 | 0.0 | 1.7 |
+| music/morning.wav | 117.6 | -19.2 | 87.6 | E minor | 514 | 0.0 | 1.4 |
+| music/service_intense.wav | 117.6 | -18.7 | 107.7 | F# minor | 2687 | 0.8 | 2.7 |
+| music/service_normal.wav | 177.6 | -18.7 | 92.3 | D# major | 427 | 0.3 | 1.4 |
+
+## Cohérence des variantes (RMS dBFS)
+
+| dossier | n | min | méd. | max | écart |
+|---|---|---|---|---|---|
+| sfx/customers | 7 | -24.4 | -23.6 | -23.0 | 1.4 |
+| sfx/doors | 13 | -28.9 | -25.1 | -23.5 | 5.4 |
+| sfx/footsteps/carpet | 8 | -34.2 | -34.0 | -33.9 | 0.3 |
+| sfx/footsteps/cobble | 8 | -32.0 | -31.9 | -31.8 | 0.2 |
+| sfx/footsteps/grass | 8 | -33.2 | -33.2 | -33.1 | 0.1 |
+| sfx/footsteps/tile | 8 | -29.2 | -29.1 | -29.0 | 0.2 |
+| sfx/footsteps/wood | 8 | -31.3 | -31.1 | -31.1 | 0.2 |
+| sfx/kitchen | 22 | -28.3 | -26.25 | -21.8 | 6.5 ⚠ |
+| sfx/money | 6 | -23.6 | -19.8 | -19.8 | 3.8 |
+| sfx/plates | 11 | -24.7 | -22.2 | -21.8 | 2.9 |
+| sfx/ui | 6 | -25.0 | -20.200000000000003 | -19.8 | 5.2 |
+
+## Points relevés (46)
+
+- `ambience/cutlery_clink.wav` : raccord de boucle : saut de -144.9 dB fin/début; trou dans la boucle ['00:17.23', '00:18.39']; mastering : dynamique écrasée (-5.1 dB)
+- `ambience/kitchen_hum.wav` : grondement : 25 % sous 60 Hz
+- `music/afternoon.wav` : étouffé : 0.1 % d'énergie au-dessus de 2 kHz
+- `music/closing.wav` : étouffé : 0.0 % d'énergie au-dessus de 2 kHz
+- `music/finale.wav` : étouffé : 0.3 % d'énergie au-dessus de 2 kHz
+- `music/menu.wav` : étouffé : 0.0 % d'énergie au-dessus de 2 kHz
+- `music/morning.wav` : étouffé : 0.0 % d'énergie au-dessus de 2 kHz
+- `music/service_intense.wav` : étouffé : 0.8 % d'énergie au-dessus de 2 kHz
+- `music/service_normal.wav` : étouffé : 0.3 % d'énergie au-dessus de 2 kHz
+- `sfx/customers/customer_wait_00.wav` : démarre en retard (62.7 ms de blanc)
+- `sfx/doors/door_locked_00.wav` : mastering : dynamique écrasée (-11.8 dB)
+- `sfx/doors/door_locked_01.wav` : mastering : dynamique écrasée (-11.8 dB)
+- `sfx/footsteps/carpet/step_carpet_00.wav` : mastering : dynamique écrasée (-19.5 dB)
+- `sfx/footsteps/carpet/step_carpet_01.wav` : mastering : dynamique écrasée (-27.5 dB)
+- `sfx/footsteps/carpet/step_carpet_02.wav` : mastering : dynamique écrasée (-21.3 dB)
+- `sfx/footsteps/carpet/step_carpet_03.wav` : mastering : dynamique écrasée (-26.5 dB)
+- `sfx/footsteps/carpet/step_carpet_04.wav` : mastering : dynamique écrasée (-21.3 dB)
+- `sfx/footsteps/carpet/step_carpet_05.wav` : mastering : dynamique écrasée (-24.1 dB)
+- `sfx/footsteps/carpet/step_carpet_06.wav` : mastering : dynamique écrasée (-23.0 dB)
+- `sfx/footsteps/carpet/step_carpet_07.wav` : mastering : dynamique écrasée (-26.9 dB)
+- `sfx/footsteps/cobble/step_cobble_00.wav` : mastering : dynamique écrasée (-6.7 dB)
+- `sfx/footsteps/cobble/step_cobble_03.wav` : mastering : dynamique écrasée (-5.5 dB)
+- `sfx/footsteps/cobble/step_cobble_05.wav` : mastering : dynamique écrasée (-5.2 dB)
+- `sfx/footsteps/cobble/step_cobble_06.wav` : mastering : dynamique écrasée (-5.2 dB)
+- `sfx/footsteps/cobble/step_cobble_07.wav` : mastering : dynamique écrasée (-4.1 dB)
+- `sfx/footsteps/grass/step_grass_00.wav` : mastering : dynamique écrasée (-18.0 dB)
+- `sfx/footsteps/grass/step_grass_01.wav` : mastering : dynamique écrasée (-12.4 dB)
+- `sfx/footsteps/grass/step_grass_02.wav` : mastering : dynamique écrasée (-17.6 dB)
+- `sfx/footsteps/grass/step_grass_03.wav` : mastering : dynamique écrasée (-10.8 dB)
+- `sfx/footsteps/grass/step_grass_04.wav` : mastering : dynamique écrasée (-20.7 dB)
+- `sfx/footsteps/grass/step_grass_05.wav` : mastering : dynamique écrasée (-14.9 dB)
+- `sfx/footsteps/grass/step_grass_06.wav` : mastering : dynamique écrasée (-18.1 dB)
+- `sfx/footsteps/grass/step_grass_07.wav` : mastering : dynamique écrasée (-13.7 dB)
+- `sfx/kitchen/oven_hum.wav` : grondement : 26 % sous 60 Hz
+- `sfx/money/register_open.wav` : mastering : dynamique écrasée (-12.3 dB)
+- `synthesized/drone_loop.wav` : grondement : 34 % sous 60 Hz
+- `synthesized/heartbeat_fast.wav` : grondement : 51 % sous 60 Hz
+- `synthesized/heartbeat_rest.wav` : grondement : 50 % sous 60 Hz; mastering : dynamique écrasée (-6.9 dB)
+- `synthesized/stinger_00.wav` : démarre en retard (102.2 ms de blanc)
+- `synthesized/stinger_01.wav` : démarre en retard (93.4 ms de blanc)
+- `synthesized/stinger_02.wav` : démarre en retard (88.0 ms de blanc)
+- `weather/birds.wav` : trou dans la boucle ['00:24.04', '00:25.82']
+- `weather/thunder_distant_00.wav` : grondement : 26 % sous 60 Hz
+- `weather/thunder_distant_02.wav` : grondement : 31 % sous 60 Hz
+- `weather/thunder_distant_03.wav` : grondement : 26 % sous 60 Hz
+- `weather/wind_light.wav` : grondement : 99 % sous 60 Hz

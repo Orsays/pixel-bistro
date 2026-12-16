@@ -1,0 +1,38 @@
+{
+  "_doc": "Mixage adaptatif (lot 4, docs/SATISFACTION.md). Intensité du service 0..1 calculée par le jeu (tickets en attente, clients impatients), lissée (montée lente, retombée plus lente), puis couches musicales activées avec hystérésis, uniquement en début de mesure. Ducking en dB sur les sons importants. Murmure de salle selon le nombre de clients. Extensions v2.0 : météo multi-couches, ambiances par zone.",
+  "intensity": { "base": 0.15, "load": 0.65, "urgency": 0.2, "busyTickets": 5, "urgentFull": 2, "rise": 4, "fall": 8 },
+  "layers": {
+    "perc": { "on": 0.4, "off": 0.3, "level": 1 },
+    "arp": { "on": 0.72, "off": 0.6, "level": 0.8 },
+    "fade": 1.2
+  },
+  "duck": {
+    "db": { "perfect": -4, "chord": -3, "bell": -3, "combo": -4, "collect": -4, "stamp": -2, "worry": -2, "jingle": -6, "blip": -2 },
+    "hold": 0.35, "attack": 0.02, "release": 0.25, "silenceDb": -30
+  },
+  "silenceBefore": { "jingle": 0.35 },
+  "crowd": { "full": 10, "level": 0.55, "ramp": 1.2, "freq": 450, "clinkRate": 0.9 },
+  "weather": {
+    "rain": { "light": "weather/rain_light.ogg", "heavy": "weather/rain_heavy.ogg", "variants": ["weather/rain_on_roof.ogg", "weather/rain_on_windows.ogg", "weather/runoff.ogg"] },
+    "wind": { "light": "weather/wind_light.ogg", "heavy": "weather/wind_gusts.ogg", "variants": ["weather/wind_winter.ogg"] },
+    "thunder": { "oneShots": ["weather/thunder_distant_00.ogg", "weather/thunder_distant_01.ogg", "weather/thunder_distant_02.ogg", "weather/thunder_distant_03.ogg", "weather/thunder_close_00.ogg", "weather/thunder_close_01.ogg", "weather/thunder_close_02.ogg", "weather/thunder_close_03.ogg"] },
+    "snow": { "light": "weather/snow_wind.ogg", "heavy": "weather/wind_winter.ogg" },
+    "ambientExt": { "light": "weather/birds.ogg", "heavy": "weather/street_life.ogg" }
+  },
+  "ambience": {
+    "restaurant": { "main": "ambience/restaurant_murmur.ogg", "volume": 0.5, "layers": [{ "file": "ambience/cutlery_clink.ogg", "volume": 0.3 }] },
+    "kitchen": { "main": "ambience/kitchen_hum.ogg", "volume": 0.4 },
+    "street": { "main": "weather/street_life.ogg", "volume": 0.35, "layers": [{ "file": "weather/birds.ogg", "volume": 0.15 }, { "file": "weather/wind_light.ogg", "volume": 0.1 }] },
+    "terrace": { "main": "weather/street_life.ogg", "volume": 0.3, "layers": [{ "file": "weather/birds.ogg", "volume": 0.2 }, { "file": "weather/wind_light.ogg", "volume": 0.15 }, { "file": "ambience/cutlery_clink.ogg", "volume": 0.1 }] },
+    "town": { "main": "weather/street_life.ogg", "volume": 0.4, "layers": [{ "file": "weather/birds.ogg", "volume": 0.15 }, { "file": "weather/wind_light.ogg", "volume": 0.1 }] },
+    "shop_hardware": { "main": "ambience/kitchen_hum.ogg", "volume": 0.35 },
+    "shop_carpenter": { "main": "ambience/kitchen_hum.ogg", "volume": 0.35 },
+    "shop_grocer": { "main": "ambience/restaurant_murmur.ogg", "volume": 0.3, "layers": [{ "file": "ambience/cutlery_clink.ogg", "volume": 0.15 }] },
+    "shop_florist": { "main": "ambience/restaurant_murmur.ogg", "volume": 0.3 },
+    "shop_service": { "main": "ambience/restaurant_murmur.ogg", "volume": 0.3 },
+    "shop_builders": { "main": "ambience/kitchen_hum.ogg", "volume": 0.35 },
+    "upstairs": { "main": "ambience/restaurant_murmur.ogg", "volume": 0.4, "layers": [{ "file": "ambience/cutlery_clink.ogg", "volume": 0.2 }] },
+    "roof": { "main": "weather/street_life.ogg", "volume": 0.3, "layers": [{ "file": "weather/birds.ogg", "volume": 0.25 }, { "file": "weather/wind_light.ogg", "volume": 0.2 }] },
+    "cellar": { "main": "ambience/kitchen_hum.ogg", "volume": 0.25 }
+  }
+}

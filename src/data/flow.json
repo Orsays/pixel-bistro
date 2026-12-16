@@ -1,0 +1,13 @@
+{
+  "_doc": "Flow dynamique (lot 5, docs/SATISFACTION.md). Le directeur observe la salle et règle un multiplicateur de rythme borné à ±max : il multiplie la cadence d'arrivée des clients et, pour une part (patienceShare), divise la patience des NOUVEAUX clients. Il aide vite (fallRate) et durcit lentement (riseRate). Rien ne bouge pendant le début de journée (warmup, fraction de la journée). Signal = temps mort + coups de pouce (service rapide, parfait) − stress (clients presque à bout, tickets en retard) − départs fâchés.",
+  "max": 0.15,
+  "patienceShare": 0.5,
+  "warmup": 0.1,
+  "riseRate": 0.01,
+  "fallRate": 0.03,
+  "lowPatience": 0.35,
+  "impulse": { "angry": -0.7, "fast": 0.12, "perfect": 0.08, "tau": 14 },
+  "idleFull": 8,
+  "backlogPerHand": 2,
+  "weights": { "idle": 0.8, "low": 0.6, "backlog": 0.5 }
+}

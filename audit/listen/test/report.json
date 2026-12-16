@@ -1,0 +1,172 @@
+{
+ "file": "C:\\Users\\orsay\\Documents\\pixel-bistro-audit-phase1\\pixel-bistro\\public\\audio\\music\\afternoon.wav",
+ "segment": "00:00.00 → end",
+ "analysis": {
+  "duration_sec": 117.6,
+  "sample_rate_analyzed": 22050,
+  "loudness": {
+   "peak_dbfs": -7.6,
+   "rms_dbfs": -18.8,
+   "loudest_moment": "01:36.76",
+   "dynamic_range_db": 11.6,
+   "clipping_ratio": 0.0
+  },
+  "silence": {
+   "silence_ratio": 0.0,
+   "sound_events": 1,
+   "gaps_over_1s": []
+  },
+  "timbre": {
+   "spectral_centroid_hz": 567,
+   "rolloff85_hz": 893,
+   "spectral_flatness": 0.0,
+   "zero_crossing_rate": 0.0337,
+   "energy_by_band_pct": {
+    "sub_bass <60Hz": 0.6,
+    "bass 60-250": 6.2,
+    "low_mid 250-2k": 93.0,
+    "high_mid 2k-6k": 0.1,
+    "high >6k": 0.0
+   },
+   "hint": "tonal/harmonic"
+  },
+  "pitch": {
+   "voiced_ratio": 0.817,
+   "analyzed_sec": 90.0,
+   "median_hz": 293.7,
+   "median_note": "D4",
+   "range_hz": [
+    65.8,
+    394.3
+   ],
+   "range_notes": [
+    "C2",
+    "G4"
+   ],
+   "voice_hint": "typical adult female/child range"
+  },
+  "rhythm_tonality": {
+   "tempo_bpm": 152.0,
+   "beats_detected": 296,
+   "onsets_per_sec": 2.22,
+   "estimated_key": "C major",
+   "key_confidence": 0.76,
+   "dominant_pitch_classes": [
+    "G",
+    "C",
+    "E"
+   ]
+  },
+  "timeline": [
+   {
+    "from": "00:00.00",
+    "to": "00:09.80",
+    "rms_dbfs": -19.1,
+    "centroid_hz": 628,
+    "flatness": 0.0,
+    "onsets": 23,
+    "top_pitch_class": "C"
+   },
+   {
+    "from": "00:09.80",
+    "to": "00:19.60",
+    "rms_dbfs": -18.8,
+    "centroid_hz": 550,
+    "flatness": 0.0,
+    "onsets": 21,
+    "top_pitch_class": "C"
+   },
+   {
+    "from": "00:19.60",
+    "to": "00:29.40",
+    "rms_dbfs": -18.8,
+    "centroid_hz": 566,
+    "flatness": 0.0,
+    "onsets": 22,
+    "top_pitch_class": "G"
+   },
+   {
+    "from": "00:29.40",
+    "to": "00:39.20",
+    "rms_dbfs": -18.6,
+    "centroid_hz": 624,
+    "flatness": 0.0,
+    "onsets": 22,
+    "top_pitch_class": "G"
+   },
+   {
+    "from": "00:39.20",
+    "to": "00:49.00",
+    "rms_dbfs": -18.8,
+    "centroid_hz": 605,
+    "flatness": 0.0,
+    "onsets": 22,
+    "top_pitch_class": "G"
+   },
+   {
+    "from": "00:49.00",
+    "to": "00:58.80",
+    "rms_dbfs": -18.9,
+    "centroid_hz": 566,
+    "flatness": 0.0,
+    "onsets": 21,
+    "top_pitch_class": "C"
+   },
+   {
+    "from": "00:58.80",
+    "to": "01:08.60",
+    "rms_dbfs": -18.8,
+    "centroid_hz": 542,
+    "flatness": 0.0,
+    "onsets": 22,
+    "top_pitch_class": "E"
+   },
+   {
+    "from": "01:08.60",
+    "to": "01:18.40",
+    "rms_dbfs": -18.8,
+    "centroid_hz": 622,
+    "flatness": 0.0,
+    "onsets": 22,
+    "top_pitch_class": "G"
+   },
+   {
+    "from": "01:18.40",
+    "to": "01:28.20",
+    "rms_dbfs": -18.7,
+    "centroid_hz": 623,
+    "flatness": 0.0,
+    "onsets": 22,
+    "top_pitch_class": "G"
+   },
+   {
+    "from": "01:28.20",
+    "to": "01:38.00",
+    "rms_dbfs": -18.8,
+    "centroid_hz": 610,
+    "flatness": 0.0,
+    "onsets": 22,
+    "top_pitch_class": "G"
+   },
+   {
+    "from": "01:38.00",
+    "to": "01:47.80",
+    "rms_dbfs": -18.9,
+    "centroid_hz": 540,
+    "flatness": 0.0,
+    "onsets": 21,
+    "top_pitch_class": "C"
+   },
+   {
+    "from": "01:47.80",
+    "to": "01:57.60",
+    "rms_dbfs": -18.8,
+    "centroid_hz": 566,
+    "flatness": 0.0,
+    "onsets": 21,
+    "top_pitch_class": "G"
+   }
+  ]
+ },
+ "spectrogram": "audit\\listen\\test\\spectrogram.png"
+}

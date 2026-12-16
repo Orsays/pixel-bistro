@@ -1,0 +1,8 @@
+node_modules
+
+# Build (régénérable via `npm run build`)
+dist/
+dist.zip
+
+# Sauvegarde locale en double des sons (conservée sur disque, hors suivi)
+audio_backup/

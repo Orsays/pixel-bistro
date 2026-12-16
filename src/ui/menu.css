@@ -1,0 +1,135 @@
+/* Menu principal (lot A) — enseigne suspendue + tickets pincés sur un rail de laiton.
+   Même langage que le fil à tickets du jeu (hud.css) : papier, bois, laiton, bords nets, ombres dures sans flou.
+   Contrastes visés ≥ 4,5:1 (mesurés par audit/menu.mjs), cibles ≥ 44 px, focus clavier toujours visible. */
+.mmenu {
+  --mpaper:#fff4dc; --mpaperHi:#fffbea; --brass:#e2c06a; --brassD:#b98a2e; --hatch:#e9dbb9;
+  --mfs:calc(clamp(16px, .55vw + 9px, 21px) * var(--ts)); --mmin:calc(14px * var(--ts));
+  display:grid; grid-template-columns:minmax(0, 1.15fr) minmax(260px, 420px); grid-template-rows:1fr auto; grid-template-areas:"sign rail" "foot rail";
+  column-gap:clamp(16px, 4vw, 72px); align-items:center; place-items:initial; font-size:var(--mfs);
+  padding:max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background:linear-gradient(90deg, rgba(46,29,43,0) 35%, rgba(46,29,43,.42)); color:var(--choco);
+}
+.root:has(.mmenu) .fsbtn { display:none; } /* le menu a son propre bouton plein écran */
+
+/* --- enseigne ------------------------------------------------------------------------- */
+.mm-sign { grid-area:sign; position:relative; justify-self:center; align-self:start; padding-top:clamp(28px, 6vh, 64px); }
+.mm-bracket { position:absolute; top:0; left:-10%; right:-10%; height:clamp(10px, 1.6vh, 14px); background:var(--aub); border-radius:0 6px 6px 0;
+  box-shadow:inset 0 3px 0 #4f3448, 0 3px 0 rgba(46,29,43,.5); }
+.mm-bracket::after { content:""; position:absolute; left:-6px; top:-8px; width:12px; height:calc(100% + 16px); background:var(--aub); border-radius:3px; } /* fixation murale */
+.mm-board { position:relative; text-align:center; padding:clamp(10px, 2vh, 20px) clamp(18px, 3vw, 40px) clamp(12px, 2vh, 18px);
+  background:repeating-linear-gradient(180deg, var(--cocoa) 0 calc(1em + 4px), #6c3c22 calc(1em + 4px) calc(1em + 7px));
+  border:4px solid var(--choco); border-radius:8px; box-shadow:inset 0 0 0 3px var(--brassD), 0 7px 0 var(--aub);
+  transform-origin:50% calc(-1 * clamp(28px, 6vh, 64px)); animation:mmDrop .7s cubic-bezier(.2,1.5,.4,1) backwards, mmSwing 6s ease-in-out .7s infinite alternate; }
+/* deux chaînes : maillons dessinés par un dégradé répété */
+.mm-board::before, .mm-board::after { content:""; position:absolute; bottom:100%; width:6px; height:clamp(28px, 6vh, 64px);
+  background:repeating-linear-gradient(180deg, var(--steelD, #5b5e69) 0 6px, transparent 6px 8px, #8b8f9a 8px 14px, transparent 14px 16px); }
+.mm-board::before { left:16%; } .mm-board::after { right:16%; }
+.mm-lamp .ico { width:clamp(40px, 6vh, 64px); height:clamp(40px, 6vh, 64px); image-rendering:pixelated; filter:drop-shadow(0 3px 0 var(--choco)); }
+.mm-board h1 { margin:2px 0 6px; font-size:calc(clamp(38px, 5.4vw, 92px) * var(--ts)); line-height:.95; letter-spacing:1px; color:var(--cream);
+  text-shadow:0 3px 0 var(--brassD), 0 6px 0 var(--choco); }
+.mm-board p { display:inline-block; margin:0; padding:3px 14px; font-size:max(var(--mmin), .95em); color:var(--mustard); background:var(--choco); border-radius:3px; }
+@keyframes mmDrop { from { transform:translateY(-60px) rotate(-4deg); opacity:0; } }
+@keyframes mmSwing { from { transform:rotate(-1.2deg); } to { transform:rotate(1.2deg); } }
+
+/* --- rail de tickets ------------------------------------------------------------------ */
+.mm-rail { grid-area:rail; position:relative; display:flex; flex-direction:column; gap:10px; padding-top:20px; align-self:center; }
+.mm-bar { position:absolute; top:0; left:-10px; right:-10px; height:11px; border:2px solid var(--choco); border-radius:6px;
+  background:linear-gradient(180deg, #f7e3a0 0 3px, var(--brass) 3px 7px, var(--brassD) 7px); box-shadow:0 3px 0 var(--aub); }
+.mt { --rot:-.6deg; position:relative; display:flex; align-items:center; gap:12px; min-height:48px; padding:8px 14px 8px 12px; box-sizing:border-box;
+  font:inherit; color:var(--choco); text-align:left; cursor:pointer; touch-action:manipulation;
+  background:var(--mpaper); border:2px solid var(--choco); border-radius:2px 2px 6px 6px; box-shadow:0 4px 0 var(--aub);
+  transform:rotate(var(--rot)); transition:transform .12s steps(3), background-color .12s steps(2); animation:mmIn .35s steps(5) backwards; }
+.mt:nth-of-type(even) { --rot:.6deg; }
+.mm-rail .mt:nth-of-type(2) { animation-delay:.08s; } .mm-rail .mt:nth-of-type(3) { animation-delay:.14s; } .mm-rail .mt:nth-of-type(4) { animation-delay:.2s; }
+.mm-rail .mt:nth-of-type(5) { animation-delay:.26s; } .mm-rail .mt:nth-of-type(6) { animation-delay:.32s; } .mm-rail .mt:nth-of-type(7) { animation-delay:.38s; }
+@keyframes mmIn { from { transform:translateX(40px) rotate(var(--rot)); opacity:0; } }
+.mt::before { content:""; position:absolute; left:50%; top:-10px; width:24px; height:10px; margin-left:-12px; box-sizing:border-box; /* pince */
+  background:linear-gradient(180deg, #c9ccd4 0 2px, #8b8f9a 2px); border:2px solid var(--choco); border-radius:2px; }
+.mm-slot .mt::before, .mm-sheet .mt::before { display:none; }
+.mt > .ico { width:1.4em; height:1.4em; flex:none; image-rendering:pixelated; }
+.mt-body { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.mt-body b { font-weight:700; }
+.mt-body small { font-size:max(var(--mmin), .78em); color:var(--cocoa); }
+.mt-meta { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; font-size:max(var(--mmin), .74em); color:var(--cocoa); }
+.mt-meta em { font-style:normal; }
+.mt-stars { display:inline-flex; gap:1px; } .mt-stars .ico { width:1.05em; height:1.05em; }
+
+/* Ticket principal « Continuer » : plus grand, moutarde. */
+.mt-main { min-height:64px; padding:10px 16px 10px 14px; background:var(--mustard); }
+.mt-main > .mt-body > b { font-size:1.25em; }
+.mt-main small, .mt-main .mt-meta { color:var(--choco); }
+
+/* États : survol (papier plus clair), focus (tiré + double contour + flèche), appuyé (enfoncé), désactivé (hachuré). */
+.mt:hover:not(:disabled) { background:var(--mpaperHi); transform:rotate(0) translateX(-3px); }
+.mt-main:hover:not(:disabled) { background:#f6cf62; }
+.mt:focus { outline:none; }
+.mt:focus-visible { transform:rotate(0) translateX(-12px); box-shadow:0 0 0 3px var(--mustard), 0 0 0 6px var(--choco), 0 4px 0 var(--aub); z-index:1; }
+.mt:focus-visible::after { content:""; position:absolute; left:-22px; top:50%; margin-top:-8px; border:8px solid transparent; border-left:10px solid var(--mustard);
+  filter:drop-shadow(2px 0 0 var(--choco)); }
+.mt:active:not(:disabled) { transform:translateY(3px) rotate(0); box-shadow:0 1px 0 var(--aub); }
+.mt:disabled { cursor:default; color:var(--choco); border-style:dashed; box-shadow:0 2px 0 rgba(46,29,43,.6);
+  background:repeating-linear-gradient(-45deg, var(--mpaper) 0 6px, var(--hatch) 6px 12px); }
+.mt:disabled > .ico { opacity:.75; }
+.mt-main:disabled small { color:var(--cocoa); }
+
+/* --- pied : langue, plein écran, version ---------------------------------------------- */
+.mm-foot { grid-area:foot; display:flex; flex-wrap:wrap; align-items:center; gap:8px; align-self:end; }
+.mm-lang { display:inline-flex; gap:4px; }
+.mm-chip { display:inline-grid; place-items:center; min-width:44px; min-height:44px; padding:0 10px; box-sizing:border-box; font:inherit; font-size:max(var(--mmin), .85em); font-weight:700;
+  color:var(--choco); background:var(--mpaper); border:2px solid var(--choco); border-radius:4px; box-shadow:0 3px 0 var(--aub); cursor:pointer; }
+.mm-chip.on { background:var(--choco); color:var(--cream); }
+.mm-chip:hover:not(.on) { background:var(--mpaperHi); }
+.mm-chip:focus { outline:none; } .mm-chip:focus-visible { box-shadow:0 0 0 3px var(--mustard), 0 0 0 6px var(--choco); }
+.mm-chip:active { transform:translateY(2px); box-shadow:0 1px 0 var(--aub); }
+.mm-icon .ico { width:22px; height:22px; image-rendering:pixelated; }
+.mm-ver { padding:2px 8px; font-size:var(--mmin); color:var(--choco); background:var(--mpaper); border:2px solid var(--choco); border-radius:4px; }
+
+/* --- lancement : court fondu ---------------------------------------------------------- */
+.mmenu.leaving { pointer-events:none; }
+.mmenu.leaving::after { content:""; position:fixed; inset:0; background:var(--aub); animation:mmFade .28s steps(7) forwards; z-index:50; }
+@keyframes mmFade { from { opacity:0; } to { opacity:1; } }
+
+/* --- sous-écrans : parties enregistrées, nouvelle partie, confirmation ---------------- */
+.mm-sub { grid-template-columns:1fr; grid-template-rows:1fr; grid-template-areas:"rail"; place-items:center; background:rgba(46,29,43,.5); }
+.mm-sheet { grid-area:rail; width:min(94vw, 600px); max-height:calc(100vh - 28px); overflow:auto; box-sizing:border-box; display:flex; flex-direction:column; gap:10px; padding:0 14px 14px;
+  background:var(--mpaper); border:3px solid var(--choco); border-radius:6px; box-shadow:0 7px 0 var(--aub); animation:mmUp .25s steps(4) both; }
+@keyframes mmUp { from { transform:translateY(16px); opacity:0; } }
+.mm-head { display:flex; align-items:center; gap:8px; margin:0 -14px; padding:8px 14px; font-size:1.1em; color:var(--cream); background:var(--choco); border-bottom:3px solid var(--wood); }
+.mm-head .ico { width:1.3em; height:1.3em; image-rendering:pixelated; }
+.mm-slot { display:flex; gap:6px; align-items:stretch; } .mm-slot .mt { flex:1; transform:none; animation:none; }
+.mm-slot .mm-chip { min-height:auto; }
+.mm-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.mm-btn { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 14px; box-sizing:border-box; font:inherit; font-weight:700; color:var(--choco);
+  background:var(--sand); border:2px solid var(--choco); border-radius:4px; box-shadow:0 3px 0 var(--aub); cursor:pointer; }
+.mm-btn .ico { width:1.2em; height:1.2em; image-rendering:pixelated; }
+.mm-btn input { display:none; }
+.mm-btn.primary { background:var(--mustard); } .mm-btn.danger { background:#f8e0c4; border-color:#b45a1c; }
+.mm-btn:hover { filter:brightness(1.06); } .mm-btn:active { transform:translateY(2px); box-shadow:0 1px 0 var(--aub); }
+.mm-btn:focus { outline:none; } .mm-btn:focus-visible { box-shadow:0 0 0 3px var(--mustard), 0 0 0 6px var(--choco); }
+.mm-confirm p { margin:4px 0 6px; line-height:1.35; }
+.mm-form { display:flex; flex-direction:column; gap:12px; }
+.mm-field { display:flex; flex-direction:column; gap:6px; font-weight:700; }
+.mm-field input[type=text] { min-height:44px; padding:0 10px; box-sizing:border-box; font:inherit; color:var(--choco); background:var(--mpaperHi); border:2px solid var(--choco); border-radius:4px; }
+.mm-field input[type=text]:focus-visible { outline:none; box-shadow:0 0 0 3px var(--mustard); }
+.mm-swatch { width:44px; height:44px; border:3px solid var(--choco); border-radius:6px; cursor:pointer; box-shadow:0 3px 0 var(--aub); }
+.mm-swatch.on { box-shadow:0 0 0 3px var(--mustard), 0 3px 0 var(--aub); } .mm-swatch:focus { outline:none; } .mm-swatch:focus-visible { box-shadow:0 0 0 3px var(--mustard), 0 0 0 6px var(--choco); }
+
+/* --- petits écrans (téléphone en paysage) ------------------------------------------- */
+@media (max-height:520px) {
+  .mmenu { --mfs:var(--mmin); column-gap:20px; }
+  .mm-sign { padding-top:22px; } .mm-board { padding:8px 16px 10px; transform-origin:50% -22px; } .mm-board::before, .mm-board::after { height:22px; }
+  .mm-board h1 { font-size:calc(34px * var(--ts)); margin:0 0 4px; } .mm-lamp .ico { width:32px; height:32px; }
+  .mm-rail { display:grid; grid-template-columns:1fr 1fr; gap:8px 8px; padding-top:16px; }
+  .mm-rail .mt-main { grid-column:1 / -1; min-height:56px; padding:6px 12px; }
+  .mt { min-height:44px; padding:4px 10px; gap:8px; }
+  .mt::before { display:none; }
+}
+@media (max-width:640px) and (min-height:521px) {
+  .mmenu { grid-template-columns:1fr; grid-template-rows:auto 1fr auto; grid-template-areas:"sign" "rail" "foot"; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .mm-board, .mt, .mm-sheet { animation:none; }
+  .mmenu.leaving::after { animation:none; opacity:1; }
+}
+/* Réglage du jeu « Réduire les mouvements » : mêmes effets. */
+.mm-calm .mm-board, .mm-calm .mt, .mm-calm .mm-sheet { animation:none; }

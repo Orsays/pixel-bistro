@@ -1,0 +1,81 @@
+/* Soirée en ville (lot F). Calque transparent : seuls les panneaux captent la souris. */
+.tw { position: absolute; inset: 0; pointer-events: none; color: #f6e7c8; font-size: calc(15px * var(--ts, 1)); z-index: 20; }
+.tw > * { pointer-events: auto; }
+.tw-cross, .tw-prompt, .tw-toast, .tw-hint { pointer-events: none !important; }
+
+.tw-top {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 18px; align-items: center; padding: 6px 16px; border-radius: 8px;
+  background: rgba(39, 48, 74, .82); border: 2px solid #8b6a8e; box-shadow: 0 3px 0 #2e1d2b;
+}
+.tw-top b { color: #f0be3c; }
+.tw-money { display: inline-flex; align-items: center; gap: 4px; font-weight: bold; }
+.tw-money .ico, .tw-money svg { width: 18px; height: 18px; }
+
+.tw-cross { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #f6e7c8; box-shadow: 0 0 0 2px rgba(46, 29, 43, .6); }
+.tw-prompt {
+  position: absolute; left: 50%; top: 58%; transform: translateX(-50%);
+  padding: 6px 14px; border-radius: 8px; background: rgba(46, 29, 43, .85); border: 2px solid #f0be3c; white-space: nowrap;
+}
+.tw-prompt.no { border-color: #d9442f; color: #e9a8a0; }
+.tw-prompt kbd { background: #f0be3c; color: #2e1d2b; border-radius: 4px; padding: 0 6px; font-weight: bold; margin-right: 4px; }
+.tw-toast {
+  position: absolute; left: 50%; top: 18%; transform: translateX(-50%);
+  padding: 8px 16px; border-radius: 8px; background: rgba(46, 29, 43, .9); border: 2px solid #a8c23e;
+  animation: tw-toast 2.6s ease-out forwards;
+}
+@keyframes tw-toast { 0% { opacity: 0; transform: translate(-50%, 8px) } 10%, 80% { opacity: 1; transform: translate(-50%, 0) } 100% { opacity: 0 } }
+
+.tw-panel {
+  position: absolute; right: 10px; top: 60px; width: min(320px, 42vw); max-height: calc(100vh - 120px); overflow: auto;
+  display: flex; flex-direction: column; gap: 5px; padding: 10px; border-radius: 10px;
+  background: rgba(246, 231, 200, .94); color: #2e1d2b; border: 3px solid #4a2b22; box-shadow: 0 4px 0 #4a2b22;
+}
+.tw-panel h3 { margin: 0 0 2px; color: #7a4528; font-size: 1em; }
+/* Souris capturée (PC, on marche) : liste en lecture seule ; au menu pause elle passe devant le voile et devient cliquable. */
+.tw-panel.locked { opacity: .78; pointer-events: none; }
+.tw-panel.front { z-index: 2; }
+.tw-menu { z-index: 1; }
+.tw-esc { color: #7a4528; font-size: .78em; margin-top: -2px; }
+.tw-shop {
+  display: grid; grid-template-columns: 34px 1fr auto; gap: 8px; align-items: center; text-align: left;
+  font: inherit; color: inherit; background: #fbf0b8; border: 2px solid #ecd0a0; border-radius: 6px; padding: 4px 6px; cursor: pointer;
+}
+.tw-shop:hover, .tw-shop:focus-visible { border-color: #4a2b22; background: #f0be3c; outline: none; }
+.tw-shop.closed { opacity: .55; background: #ecd0a0; }
+.tw-ic .ico, .tw-ic svg { width: 30px; height: 30px; image-rendering: pixelated; }
+.tw-n { display: flex; flex-direction: column; min-width: 0; }
+.tw-n b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tw-n small { color: #7a4528; font-size: .8em; }
+.tw-side { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.tw-hearts { display: inline-flex; gap: 1px; }
+.tw-hearts .ico, .tw-hearts svg { width: 12px; height: 12px; }
+.tw-side em { font-style: normal; font-size: .66em; font-weight: bold; padding: 0 4px; border-radius: 3px; }
+.tw-promo { background: #f0be3c; }
+.tw-visited { background: #cfe3c0; }
+.tw-cart { font-size: .82em; color: #357a6d; }
+.tw-cart p { margin: 4px 0 0; display: flex; gap: 4px; align-items: flex-start; }
+.tw-cart .ico, .tw-cart svg { width: 16px; height: 16px; flex: 0 0 auto; }
+.tw-home {
+  margin-top: 6px; font: inherit; font-weight: bold; display: flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 8px; border-radius: 6px; cursor: pointer; background: #27304a; color: #f0be3c; border: 2px solid #8b6a8e;
+}
+.tw-home:hover { background: #3b4660; }
+.tw-home .ico, .tw-home svg { width: 20px; height: 20px; }
+
+.tw-hint { position: absolute; left: 12px; bottom: 10px; font-size: .8em; padding: 4px 10px; border-radius: 6px; background: rgba(39, 48, 74, .7); }
+.tw-click {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: inherit; font-size: 1.2em;
+  padding: 12px 22px; border-radius: 10px; cursor: pointer; background: rgba(46, 29, 43, .85); color: #f6e7c8; border: 2px solid #f0be3c;
+}
+.tw-menu { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(39, 48, 74, .55); }
+.tw-menu-box {
+  display: flex; flex-direction: column; gap: 8px; min-width: 260px; padding: 18px; border-radius: 10px;
+  background: #f6e7c8; color: #2e1d2b; border: 3px solid #4a2b22; box-shadow: 0 6px 0 #4a2b22;
+}
+.tw-menu-box h2 { margin: 0 0 6px; text-align: center; color: #7a4528; }
+
+@media (max-width: 720px) {
+  .tw-panel { left: 8px; right: 8px; width: auto; top: auto; bottom: 8px; max-height: 46vh; }
+  .tw-hint { display: none; }
+}
