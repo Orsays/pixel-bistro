@@ -3,7 +3,7 @@ import { newSave } from "../src/core/save";
 import { dayDef } from "../src/data/days";
 import { UPGRADES } from "../src/data/upgrades";
 import { EMPLOYEES } from "../src/data/employees";
-import { computeStats, unlockedRecipes, upgradeState, buyUpgrade, hireEmployee, upgradeEmployee, orderTotal, wageTotal } from "../src/gameplay/progression";
+import { computeStats, unlockedRecipes, upgradeState, buyUpgrade, hireEmployee, upgradeEmployee, wageTotal } from "../src/gameplay/progression";
 import { MAIN_CATS } from "../src/data/recipes";
 import { UP_BY_ID } from "../src/data/upgrades";
 import { ESSENTIALS } from "../src/data/shops";

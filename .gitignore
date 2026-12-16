@@ -6,3 +6,6 @@ dist.zip
 
 # Sauvegarde locale en double des sons (conservée sur disque, hors suivi)
 audio_backup/
+
+# Cache Python des scripts audio
+__pycache__/

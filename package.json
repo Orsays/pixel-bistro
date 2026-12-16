@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.check.json",
+    "check": "npm run typecheck && npm run test && npm run build"
   },
   "dependencies": {
     "@fontsource/pixelify-sans": "^5.3.1",
