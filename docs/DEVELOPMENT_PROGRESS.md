@@ -17,7 +17,8 @@ npm run check   # typecheck (src + tests + scripts) → vitest → build
 | 2 — lot 1 : maîtrise | ✅ Terminé et testé | 16/12/2026 | M1–M12 corrigés, écran Maîtrise, 21 tests unitaires + E2E navigateur |
 | 2 — lot 2 : revérification AUDIT_PHASE1 | ✅ Terminé et testé | 16/12/2026 | 12 points déjà corrigés dans le code, désormais vérifiés en jeu (`tests/e2e/world.mjs`, 20 contrôles) ; 1 nouveau bug trouvé et corrigé (note dorée qui volait la visée) |
 | 2 — lot 3 : drapeaux et conséquences | ✅ Terminé et testé | 16/12/2026 | `src/systems/flags.ts`, `src/data/consequences.ts` ; les 7 choix actuels ont des effets distincts et sont relus par la visite suivante ; 16 tests unitaires + E2E `story` (12 contrôles) |
-| 2 — lots suivants | ⏳ À faire | | relations, inventaire, quêtes, sauvegarde v7 |
+| 2 — lot 4 : relations | ✅ Terminé et testé | 16/12/2026 | `src/systems/relations.ts` (5 paliers de la bible) ; commerçants et visiteurs récurrents dans un état unique `save.relations` ; condition et effet `rel` dans `flags.ts` ; 15 tests unitaires + E2E `relations` (15 contrôles) |
+| 2 — lots suivants | ⏳ À faire | | inventaire / collections, quêtes, sauvegarde v7 |
 | 3 à 9 | ⏳ À faire | | voir roadmap |
 
 ## Phase 2 / lot 1 — Maîtrise (détail)
@@ -58,6 +59,23 @@ Chaque point a été relu dans le code actuel, puis vérifié **dans le jeu** (v
 **Nouveau bug trouvé et corrigé** (révélé par la contre-épreuve d'occlusion) : dans `pickAt` (`game.ts`), n'importe quelle note dorée touchée par le rayon était prioritaire, même 1,9 m derrière un poste → viser l'évier et appuyer sur E pouvait ramasser une note au sol derrière lui. Désormais une note n'est prioritaire que si elle est dans la hitbox de l'objet touché en premier (posée sur l'îlot, une table, le passe-plat) ou à moins de 0,35 m derrière. Vérifié dans les deux sens (note derrière l'évier ignorée ; note posée sur l'îlot prioritaire).
 
 **Erreurs de test corrigées en cours de route** (pas des bugs du jeu) : la première version du contrôle « mur est de l'étage » passait pour une mauvaise raison (le joueur butait sur la table U2, pas sur le mur) ; le départ a été déplacé et le contrôle exige maintenant x ∈ [2,8 ; 2,95].
+
+## Phase 2 / lot 4 — Relations (détail)
+**Problème de départ** : trois systèmes séparés (points de boutique `eco.rel` avec seuils 3 et 8 nommés « Habitué » / « Ami », en contradiction avec la bible où Habitué = 35/100 et Ami = 60/100 ; `bond` des employés ; aucun lien entre visiteurs et relations).
+
+**Fichiers** : nouveaux `src/systems/relations.ts`, `tests/relations.test.ts`, `tests/e2e/relations.mjs` ; modifiés `src/gameplay/economy.ts` (relations des commerçants, remises et marchandage par palier, `legacyShopPoints`), `src/core/save.ts` (champ `relations`, migration), `src/data/shopDialogues.ts`, `src/gameplay/town.ts` (affichage, annonce de palier), `src/ui/store.ts`, `src/ui/town.tsx`, `src/ui/dialogbox.tsx` (4 étoiles = palier), `src/systems/flags.ts` (condition et effet `rel`), `src/data/consequences.ts`, `src/gameplay/game.ts`, `src/ui/strings.ts`, `tests/economy.test.ts`, `tests/town.test.ts` (adaptés à la nouvelle API, mêmes intentions).
+
+**Règles** :
+- Affinité 0–100, paliers Inconnu 0 · Connaissance 15 · Habitué 35 · Ami 60 · Proche 85. Gains bornés ; une source « une fois par jour » ne rapporte qu'une fois par jour et par personnage ; passage de palier détecté (montée et descente).
+- Commerçants (`vendor_<boutique>`) : +5 par jour d'achat **ou** de bavardage (source partagée, comme avant). Remise 3 % dès Connaissance (3e jour, inchangé), 5 % et meilleur marchandage dès Habitué (**7e jour au lieu du 8e** : seul changement d'équilibrage, assumé pour suivre les paliers). Sujets réservés et répliques chaleureuses : mêmes seuils qu'avant, exprimés en paliers. Passage de palier annoncé (« Capucine et toi : Connaissance ! »).
+- Visiteurs récurrents : +4 par visite (une fois par jour), +5 en répondant à leur choix (même gain pour les deux réponses). 6 visites + 1 choix ≈ Connaissance : les paliers hauts viendront des quêtes.
+- `flags.ts` : condition `{ rel, atLeast, below }` (prête pour les héritiers et les fins de la bible) et effet `{ type: "rel", who, n }`.
+
+**Sauvegarde** : pas de changement de version (v6). `relations` est réparé au chargement ; les anciens points de boutique sont migrés (× 5, plafond 100, jour du dernier gain conservé, jamais en baisse) ; `eco.rel` n'est plus gardé. Ex. : 8 anciens points → 40 → Habitué ; 3 → 15 → Connaissance.
+
+**Vérifications** : un défaut volontaire (gain de boutique à 4 au lieu de 5) fait bien échouer 2 tests ; valeur rétablie.
+
+**Laissé à part, volontairement** : le `bond` des employés (0–5, scènes et écran existants) sera repris dans le lot employés ; les compteurs `eco.flags` des dialogues de boutique (visites, sujets racontés) sont des compteurs techniques, pas des choix — les déplacer dans `save.flags` remplirait l'historique des décisions sans rien apporter.
 
 ## Phase 2 / lot 3 — Drapeaux et conséquences (détail)
 **Problème de départ** : `save.choices[id] = "a" | "b"` était écrit à deux endroits (bouton de l'interface dans `screens.tsx` ET `closeDialog`), avec +5 € quelle que soit la réponse, et n'était jamais relu.
@@ -103,6 +121,7 @@ Déplacement 1re personne, cuisine, service, économie (stocks, fournisseurs, ma
 - `tests/e2e/play.mjs` (réparé le 16/12) : premier lancement → menu « tickets » → Nouvelle partie → emplacement → nom → cinématique → burger simple cuisiné (assiette, pain, steak sur la plaque, tomate coupée) → client servi à la fenêtre → paiement. 20 vérifications, code de sortie 1 avec diagnostic et capture `docs/screens/play-echec.png` en cas d'échec. Les postes sont trouvés via `kitchen.byId` (aucune coordonnée en dur).
 - `tests/e2e/mastery.mjs` : maîtrise (12 vérifications).
 - `tests/e2e/story.mjs` : choix de dialogue cliqué → décision, effet annoncé, pas de double récompense, sauvegarde (en service / après journée validée), réplique suivante (12 vérifications, capture `docs/screens/story-consequence.png`).
+- `tests/e2e/relations.mjs` : palier affiché dans le vrai dialogue de boutique, bavardage et annonce de palier, remise, visiteurs récurrents, persistance (15 vérifications).
 - `tests/e2e/world.mjs` : collisions, escalier, étage, occlusion (avec contre-épreuve), priorité des notes, Tab, sprint remappable, mode tactile B (20 vérifications).
 - Les autres scripts de `tests/e2e/` (flow, interact, logic, perf, shot, tour) et `audit/*.mjs` n'ont pas été revérifiés ; ils peuvent dépendre de l'ancien menu.
 
@@ -112,7 +131,7 @@ Déplacement 1re personne, cuisine, service, économie (stocks, fournisseurs, ma
 - Équilibrage débutant trop dur (jours 2–15).
 
 ## Tâches restantes immédiates
-1. Phase 2, lot 4 : relations (paliers par personnage, lues par les conditions de `flags.ts`), en rapprochant `eco.flags` des boutiques.
+1. Phase 2, lot 5 : inventaire et collections (`src/systems/inventory.ts`), préalable à la cave et aux quêtes.
 2. Rendre `scripts/balance.ts` exécutable : `vite-node` absent de `node_modules` (le README indique `npx vite-node`). Option : ajouter `tsx` ou `vite-node` en devDependency, puis script `npm run balance`. Le script a été retiré de `package.json` pour ne pas laisser une commande cassée.
 3. Mettre à jour README et QA_REPORT (chiffres obsolètes).
 

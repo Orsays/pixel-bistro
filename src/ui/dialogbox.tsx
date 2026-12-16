@@ -1,6 +1,7 @@
 // Boîte de dialogue avec les vendeurs (lot F) : portrait animé selon l'humeur, relation, réplique « machine à écrire »,
 // choix au clavier (↑↓ / W S, Entrée, Échap) ou à la souris / au doigt. Tout le texte arrive déjà traduit (store.shopDialog).
 import { useEffect, useRef, useState } from "react";
+import type { Tier } from "../systems/relations";
 import { useUI } from "./store";
 import { t } from "./i18n";
 import { audio } from "../audio/audio";
@@ -9,7 +10,8 @@ import { getSettings } from "../core/settings";
 import { Icon } from "./icons";
 import "./dialogbox.css";
 
-const HEARTS = { stranger: 1, regular: 2, friend: 3 } as const;
+// Étoiles = palier de relation (0 Inconnu … 4 Proche), systems/relations.ts.
+const HEARTS: Record<Tier, number> = { stranger: 0, acquaintance: 1, regular: 2, friend: 3, close: 4 };
 
 export function DialogBox() {
   const { shopDialog: d, catalog } = useUI();
@@ -89,7 +91,7 @@ export function DialogBox() {
           </div>
    <div className="dlg-meta">
      <span className={`dlg-rel rel-${d.relation}`} title={d.relNext ? t("city.relNext", { n: d.relNext.n, r: d.relNext.r }) : ""}>
-       {[0, 1, 2].map((k) => <Icon key={k} name={k < hearts ? "star" : "starEmpty"} />)} {t(`city.rel.${d.relation}`)}
+       {[0, 1, 2, 3].map((k) => <Icon key={k} name={k < hearts ? "star" : "starEmpty"} />)} {t(`city.rel.${d.relation}`)}
      </span>
      {d.discount > 0 && <span className="dlg-off">−{Math.round(d.discount * 100)} %</span>}
      <span className="dlg-money"><Icon name="coin" /> {d.money} €</span>

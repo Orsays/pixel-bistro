@@ -3,7 +3,8 @@ import { describe, it, expect } from "vitest";
 import { SHOPS, openTonight, CONS_BY_ID, CONS_TEXT, weekday, isOpenDay, type ShopId } from "../src/data/shops";
 import { DialogueEngine, type DAction, type ActionResult, type DCtx } from "../src/data/dialogues";
 import { getShopScript, topicKey } from "../src/data/shopDialogues";
-import { newEcoState, cleanEcoState, buy, deliver, chat, haggle, seedOf, shopQuotes, recommend, relationOf, REL_THRESHOLDS, hash32, promoOf, trendFactor, dayFactor, baseCost, priceAt, boostFx } from "../src/gameplay/economy";
+import { newEcoState, cleanEcoState, buy, deliver, chat, haggle, seedOf, shopQuotes, recommend, relationOf, SHOP_REL_GAIN, vendorId, daysToTier, hash32, promoOf, trendFactor, dayFactor, baseCost, priceAt, boostFx } from "../src/gameplay/economy";
+import { newRelations, affinity } from "../src/systems/relations";
 import { newSave, migrate, SAVE_VERSION } from "../src/core/save";
 import { townSolids, townSpawn, spotWorld, TOWN_SPOTS } from "../src/world/town";
 import { isFree } from "../src/world/layout";
@@ -22,8 +23,8 @@ function harness(shop: ShopId, day = 8, money = 5000, lang: "fr" | "en" = "fr") 
     log.push(a.type);
     switch (a.type) {
       case "flag": save.eco.flags[a.key] = a.value ?? 1; return { kind: "flag" };
-      case "chat": { const k = topicKey(shop, a.topic); save.eco.flags[k] = (save.eco.flags[k] ?? 0) + 1; return { kind: "chat", topic: a.topic, gained: chat(save.eco, shop, save.day) }; }
-      case "haggle": { const h = haggle(seedOf(save), save.eco, shop, save.day); return { kind: "haggle", ok: !!h?.ok, off: h?.off ?? 0 }; }
+      case "chat": { const k = topicKey(shop, a.topic); save.eco.flags[k] = (save.eco.flags[k] ?? 0) + 1; return { kind: "chat", topic: a.topic, gained: chat(save.eco, save.relations, shop, save.day).gained > 0 }; }
+      case "haggle": { const h = haggle(seedOf(save), save.eco, save.relations, shop, save.day); return { kind: "haggle", ok: !!h?.ok, off: h?.off ?? 0 }; }
       default: return { kind: a.type };
     }
   };
@@ -60,8 +61,8 @@ describe("Dialogues des boutiques", () => {
       };
       return [
         mk(1, 0), mk(12, 5000),
-        mk(12, 5000, (s) => { haggle(seedOf(s), s.eco, shop, 12); }),
-        mk(20, 300, (s) => { for (let d = 1; d <= 20; d++) chat(s.eco, shop, d); }),
+        mk(12, 5000, (s) => { haggle(seedOf(s), s.eco, s.relations, shop, 12); }),
+        mk(20, 300, (s) => { for (let d = 1; d <= 20; d++) chat(s.eco, s.relations, shop, d); }),
       ];
     };
     const lasts = [undefined, { kind: "catalog" as const, bought: [] }, { kind: "chat" as const, topic: "x", gained: true }, { kind: "haggle" as const, ok: false, off: 0 }];
@@ -123,16 +124,16 @@ describe("Dialogues des boutiques", () => {
     expect(v.choices.some((c) => c.id === "bye")).toBe(true);
   });
 
-  it("bavarder : un point de relation par jour au plus, et le sujet avance d'une réplique à chaque fois", () => {
+  it("bavarder : un gain de relation par jour au plus, et le sujet avance d'une réplique à chaque fois", () => {
     const { e, save } = harness("florist", 11);
     e.start(); e.choose("chat");
     const topic = e.view().choices.find((c) => c.id.startsWith("t:"))!.id;
     e.choose(topic);
     const first = e.view().text;
-    expect(save.eco.rel.florist?.pts).toBe(1);
+    expect(affinity(save.relations, vendorId("florist"))).toBe(SHOP_REL_GAIN);
     e.choose("topics"); e.choose(topic);
     expect(e.view().text).not.toBe(first);
-    expect(save.eco.rel.florist?.pts).toBe(1); // même jour : pas de second point
+    expect(affinity(save.relations, vendorId("florist"))).toBe(SHOP_REL_GAIN); // même jour : pas de second gain
   });
 
   it("marchander : une fois par soir, puis le choix est grisé avec sa raison", () => {
@@ -219,10 +220,10 @@ describe("Économie du soir", () => {
     for (const sh of ALL) expect([1, 2, 3, 4, 5, 6, 7].filter((d) => openTonight(sh, d)).length, sh).toBeGreaterThanOrEqual(5);
     for (let d = 1; d <= 7; d++) expect(ALL.filter((sh) => openTonight(sh, d)).length).toBeGreaterThanOrEqual(4);
   });
-  it("relation : bavarder chaque soir fait passer d'inconnu à ami", () => {
+  it("relation : bavarder chaque soir fait passer d'inconnu à habitué en 7 soirs", () => {
     const eco = newEcoState();
-    for (let d = 1; d <= REL_THRESHOLDS.friend; d++) chat(eco, "carpenter", d);
-    expect(relationOf(eco, "carpenter")).toBe("friend");
+    const rel = newRelations(); for (let d = 1; d <= daysToTier(35); d++) chat(eco, rel, "carpenter", d);
+    expect(relationOf(rel, "carpenter")).toBe("regular");
   });
   it("drapeaux et discussions survivent à la sauvegarde, les valeurs invalides sont écartées", () => {
     const e = newEcoState(); e.flags.visits_grocer = 3; e.chat.grocer = 4;

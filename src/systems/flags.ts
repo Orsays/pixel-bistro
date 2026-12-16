@@ -3,6 +3,7 @@
 // états). Les effets (argent, réputation, drapeaux) sont décrits par des données et appliqués ici, bornés.
 // Avant : `save.choices[id] = "a" | "b"` écrit à deux endroits (interface + closeDialog), +5 € fixe, jamais relu.
 
+import { gain, tierOfChar, TIER_IDS, type RelState, type Tier } from "./relations";
 export type FlagValue = string | number | boolean;
 export interface FlagEvent { key: string; value: FlagValue; day: number; src: string }
 export interface FlagState { values: Record<string, FlagValue>; history: FlagEvent[] }
@@ -72,13 +73,23 @@ export function decide(s: FlagState, def: DecisionDef, option: string, day = 0, 
 export type Cond =
   | { flag: string; eq?: FlagValue; ne?: FlagValue; in?: FlagValue[]; gte?: number; lte?: number; set?: boolean }
   | { decision: string; is?: string; in?: string[]; set?: boolean }
+  /** Relation (lot 4) : palier minimal et/ou maximal d'un personnage. Sans état de relations fourni → faux. */
+  | { rel: string; atLeast?: Tier; below?: Tier }
   | { all: Cond[] } | { any: Cond[] } | { not: Cond };
 
-/** Évalue une condition. Un drapeau absent n'est égal à rien (sauf `set: false` / `ne`). */
-export function test(s: FlagState, c: Cond): boolean {
-  if ("all" in c) return c.all.every((x) => test(s, x));
-  if ("any" in c) return c.any.some((x) => test(s, x));
-  if ("not" in c) return !test(s, c.not);
+/** Évalue une condition. Un drapeau absent n'est égal à rien (sauf `set: false` / `ne`).
+ *  `rel` : état des relations, nécessaire aux conditions `{ rel }`. */
+export function test(s: FlagState, c: Cond, rel?: RelState): boolean {
+  if ("all" in c) return c.all.every((x) => test(s, x, rel));
+  if ("any" in c) return c.any.some((x) => test(s, x, rel));
+  if ("not" in c) return !test(s, c.not, rel);
+  if ("rel" in c) {
+    if (!rel) return false;
+    const i = TIER_IDS.indexOf(tierOfChar(rel, c.rel));
+    if (c.atLeast !== undefined && i < TIER_IDS.indexOf(c.atLeast)) return false;
+    if (c.below !== undefined && i >= TIER_IDS.indexOf(c.below)) return false;
+    return true;
+  }
   if ("decision" in c) {
     const v = getDecision(s, c.decision);
     if (c.set !== undefined && (v !== undefined) !== c.set) return false;
@@ -102,14 +113,16 @@ export type Effect =
   | { type: "money"; n: number }
   | { type: "rep"; n: number }
   | { type: "set"; key: string; value: FlagValue }
-  | { type: "add"; key: string; n: number };
+  | { type: "add"; key: string; n: number }
+  /** Affinité avec un personnage (lot 4). Ignoré si la cible n'a pas d'état de relations. */
+  | { type: "rel"; who: string; n: number };
 
 /** Cible minimale des effets (la sauvegarde la satisfait). */
-export interface EffectTarget { money: number; rep: number; flags: FlagState }
-export interface Applied { type: Effect["type"]; key?: string; delta?: number; value?: FlagValue }
+export interface EffectTarget { money: number; rep: number; flags: FlagState; relations?: RelState }
+export interface Applied { type: Effect["type"]; key?: string; delta?: number; value?: FlagValue; tierUp?: boolean; to?: Tier }
 
 export const REP_MIN = 0, REP_MAX = 100;
-/** Applique des effets dans l'ordre, bornés (argent ≥ 0, réputation 0–100). Retourne ce qui a réellement changé. */
+/** Applique des effets dans l'ordre, bornés (argent ≥ 0, réputation 0–100, affinité 0–100). Retourne ce qui a réellement changé. */
 export function applyEffects(t: EffectTarget, effects: readonly Effect[], day = 0, src = ""): Applied[] {
   const out: Applied[] = [];
   for (const e of effects) {
@@ -123,6 +136,10 @@ export function applyEffects(t: EffectTarget, effects: readonly Effect[], day = 
       if (setFlag(t.flags, e.key, e.value, day, src)) out.push({ type: "set", key: e.key, value: e.value });
     } else if (e.type === "add") {
       if (addFlag(t.flags, e.key, e.n, day, src)) out.push({ type: "add", key: e.key, delta: e.n });
+    } else if (e.type === "rel") {
+      if (!t.relations) continue;
+      const g = gain(t.relations, e.who, e.n, day, "effect");
+      if (g.gained) out.push({ type: "rel", key: e.who, delta: g.gained, tierUp: g.tierUp, to: g.to });
     }
   }
   return out;

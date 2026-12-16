@@ -5,10 +5,11 @@ import { SHOPS, CONSUMABLES, ESSENTIALS, TOWN_WINDOWS, shopOfUpgrade, isOpenDay,
 import {
   hash32, seedOf, trendFactor, dayFactor, promoOf, trendOf, outOfStock, stockOf, leftOf, quote, buy, deliver, haggle, canHaggle,
   discountOf, relationOf, notePurchase, boostFx, consumeBoosts, cleanEcoState, newEcoState, catalog, worstPrice, bestPrice,
-  FACTOR_MIN, FACTOR_MAX, ESSENTIAL_MAX, MAX_DISCOUNT, REL_THRESHOLDS, ALL_SHOPS,
+  FACTOR_MIN, FACTOR_MAX, ESSENTIAL_MAX, MAX_DISCOUNT, ALL_SHOPS, SHOP_REL_GAIN, vendorId, daysToTier, legacyShopPoints,
 } from "../src/gameplay/economy";
 import { computeStats, FX_KEYS } from "../src/gameplay/progression";
 import { newSave } from "../src/core/save";
+import { newRelations, affinity } from "../src/systems/relations";
 
 const SEEDS = Array.from({ length: 40 }, (_, i) => hash32("test", i));
 const DAYS = Array.from({ length: 60 }, (_, i) => i + 1);
@@ -142,32 +143,44 @@ describe("Stocks et réassort", () => {
 });
 
 describe("Relations et marchandage", () => {
-  it("inconnu → habitué → ami, un point par jour d'achat au plus", () => {
-    const eco = newEcoState();
-    notePurchase(eco, "grocer", 1); notePurchase(eco, "grocer", 1);
-    expect(eco.rel.grocer?.pts).toBe(1); expect(relationOf(eco, "grocer")).toBe("stranger");
-    for (let d = 2; d <= REL_THRESHOLDS.regular; d++) notePurchase(eco, "grocer", d);
-    expect(relationOf(eco, "grocer")).toBe("regular");
-    for (let d = 10; d < 10 + REL_THRESHOLDS.friend; d++) notePurchase(eco, "grocer", d);
-    expect(relationOf(eco, "grocer")).toBe("friend");
+  // Commerçants = personnages de systems/relations.ts : +SHOP_REL_GAIN par jour d'interaction (achat ou bavardage).
+  it("inconnu → connaissance (3e jour) → habitué (7e jour), un gain par jour au plus", () => {
+    const rel = newRelations();
+    notePurchase(rel, "grocer", 1); notePurchase(rel, "grocer", 1);
+    expect(affinity(rel, vendorId("grocer"))).toBe(SHOP_REL_GAIN); expect(relationOf(rel, "grocer")).toBe("stranger");
+    for (let d = 2; d <= 3; d++) notePurchase(rel, "grocer", d);
+    expect(relationOf(rel, "grocer")).toBe("acquaintance"); // comme l'ancien « regular » (3 points)
+    for (let d = 4; d <= 6; d++) notePurchase(rel, "grocer", d);
+    expect(relationOf(rel, "grocer")).toBe("acquaintance");
+    const r = notePurchase(rel, "grocer", 7);
+    expect(r.tierUp && r.to === "regular").toBe(true);       // Habitué au 7e jour (ancien « friend » : 8e)
+    expect(daysToTier(15)).toBe(3); expect(daysToTier(35)).toBe(7);
   });
   it("une tentative par boutique et par jour, résultat déterministe", () => {
-    const a = newEcoState(), b = newEcoState(), seed = SEEDS[4];
-    const r1 = haggle(seed, a, "hardware", 3), r2 = haggle(seed, b, "hardware", 3);
+    const a = newEcoState(), b = newEcoState(), seed = SEEDS[4], rel = newRelations();
+    const r1 = haggle(seed, a, rel, "hardware", 3), r2 = haggle(seed, b, rel, "hardware", 3);
     expect(r1).toEqual(r2);
     expect(canHaggle(a, "hardware", 3)).toBe(false);
-    expect(haggle(seed, a, "hardware", 3)).toBeNull();
+    expect(haggle(seed, a, rel, "hardware", 3)).toBeNull();
     expect(canHaggle(a, "hardware", 4)).toBe(true);
-    expect(haggle(seed, a, "hardware", 7)).toBeNull(); // dimanche : fermé
+    expect(haggle(seed, a, rel, "hardware", 7)).toBeNull(); // dimanche : fermé
   });
-  it("remise totale ≤ 10 % même ami + marchandage réussi, et réservée au jour même", () => {
-    const eco = newEcoState(); eco.rel.florist = { pts: 50, last: 0 }; eco.haggle.florist = { day: 5, off: 0.1 };
-    expect(discountOf(eco, "florist", 5)).toBe(MAX_DISCOUNT);
-    expect(discountOf(eco, "florist", 6)).toBe(0.05);
+  it("remise totale ≤ 10 % même proche + marchandage réussi, et réservée au jour même", () => {
+    const eco = newEcoState(), rel = newRelations(); rel.aff[vendorId("florist")] = 100; eco.haggle.florist = { day: 5, off: 0.1 };
+    expect(discountOf(eco, rel, "florist", 5)).toBe(MAX_DISCOUNT);
+    expect(discountOf(eco, rel, "florist", 6)).toBe(0.05);
+  });
+  it("remise de relation par palier : 0 / 3 % (Connaissance) / 5 % (Habitué et au-delà)", () => {
+    const eco = newEcoState(), at = (a: number) => { const r = newRelations(); r.aff[vendorId("grocer")] = a; return discountOf(eco, r, "grocer", 2); };
+    expect([at(0), at(14), at(15), at(34), at(35), at(60), at(85)]).toEqual([0, 0, 0.03, 0.03, 0.05, 0.05, 0.05]);
   });
   it("marchander rapporte en moyenne : taux de réussite croissant avec la relation", () => {
-    const rate = (pts: number) => SEEDS.filter((s) => { const e = newEcoState(); e.rel.grocer = { pts, last: 0 }; return haggle(s, e, "grocer", 2)!.ok; }).length / SEEDS.length;
-    expect(rate(0)).toBeLessThan(rate(REL_THRESHOLDS.friend) + 1e-9);
+    const rate = (aff: number) => SEEDS.filter((s) => { const r = newRelations(); r.aff[vendorId("grocer")] = aff; return haggle(s, newEcoState(), r, "grocer", 2)!.ok; }).length / SEEDS.length;
+    expect(rate(0)).toBeLessThan(rate(35) + 1e-9);
+  });
+  it("anciens points de boutique lus pour la migration (valeurs invalides écartées)", () => {
+    expect(legacyShopPoints({ rel: { grocer: { pts: 4.7, last: 3 }, nope: { pts: 9 } } })).toEqual([{ shop: "grocer", pts: 4, last: 3 }]);
+    expect(legacyShopPoints(undefined)).toEqual([]);
   });
 });
 
@@ -226,7 +239,7 @@ describe("État sauvegardé", () => {
       sold: { "3:spices": 2, "x:y": 1, "3:inconnu": 1 }, pending: [{ id: "grill2", day: 4 }, { id: "grill2", day: 5 }, { id: "zzz", day: 1 }],
       boosts: ["bouquet", "bouquet", "zzz", 3],
     });
-    expect(e.rel).toEqual({ grocer: { pts: 4, last: 3 } });
+    expect("rel" in e).toBe(false); // migré vers save.relations (lot 4), plus gardé dans eco
     expect(e.haggle.hardware?.off).toBe(MAX_DISCOUNT);
     expect(e.sold).toEqual({ "3:spices": 2 });
     expect(e.pending).toEqual([{ id: "grill2", day: 4 }]);
@@ -234,7 +247,7 @@ describe("État sauvegardé", () => {
   });
   it("aller-retour JSON identique", () => {
     const seed = SEEDS[8], eco = newEcoState(), s = rich(12);
-    buy(seed, eco, s, "bread", 12); haggle(seed, eco, "grocer", 12);
+    buy(seed, eco, s, "bread", 12); haggle(seed, eco, s.relations, "grocer", 12);
     expect(cleanEcoState(JSON.parse(JSON.stringify(eco)))).toEqual(eco);
   });
 });

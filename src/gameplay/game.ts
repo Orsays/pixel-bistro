@@ -37,7 +37,8 @@ import type { Floater } from "../ui/store";
 import { TownController } from "./town";
 import { deliver, consumeBoosts, boostFx } from "./economy";
 import { decide, applyEffects } from "../systems/flags";
-import { visitDecision, visitLineKey, VISIT_CHOICE_EFFECTS } from "../data/consequences";
+import { visitDecision, visitLineKey, VISIT_CHOICE_EFFECTS, VISIT_REL_GAIN } from "../data/consequences";
+import { gain } from "../systems/relations";
 // Maîtrise (Lot 6)
 import { emptyMastery, beginService, recordOrder, tickFlow, endService, checkTipUnlocks, serializeMastery, deserializeMastery, type MasteryState, type ChallengeType, type TipContext } from "./mastery";
 
@@ -505,8 +506,11 @@ export class Game {
   // ------------------------------------------------------------------ histoire / notes
   onVisit(id: string) {
     const v = VISITS.find((x) => x.id === id); if (!v || ui.get().dialog) return;
-    const lines = [{ char: v.char, lineKey: "visit." + id, textKey: visitLineKey(id, this.save.flags), choices: v.choice ? [{ key: "a", reply: `visit.${id}.ra` }, { key: "b", reply: `visit.${id}.rb` }] : undefined }];
+    const lines = [{ char: v.char, lineKey: "visit." + id, textKey: visitLineKey(id, this.save.flags, this.save.relations), choices: v.choice ? [{ key: "a", reply: `visit.${id}.ra` }, { key: "b", reply: `visit.${id}.rb` }] : undefined }];
     this.save.seen.push("v:" + id); this.paused = true; input.active = false; input.releaseLock();
+    // Relation (lot 4) : chaque visite rapproche du personnage (une fois par jour) ; passage de palier annoncé.
+    const g = gain(this.save.relations, v.char, VISIT_REL_GAIN, this.save.day, "visit", true);
+    if (g.tierUp) this.say(t("city.tierUp", { n: t("char." + v.char), r: t(`city.rel.${g.to}`) }));
     ui.set({ dialog: lines[0], paused: true });
   }
   /** Réponse à une visite à choix : décision définitive + effets de data/consequences.ts, annoncés au joueur.
@@ -516,7 +520,8 @@ export class Game {
     if (!def || !fx) { console.warn("[Pixel Bistro] choix de visite inconnu", id, option); return false; }
     if (!decide(this.save.flags, def, option, this.save.day).ok) return false; // déjà décidé : pas de double récompense
     const applied = applyEffects(this.save, fx, this.save.day, "visit." + id);
-    const parts = applied.flatMap((a) => (a.type === "rep" && a.delta ? [t("visit.effectRep", { n: Math.round(a.delta) })] : a.type === "money" && a.delta ? [t("visit.effectMoney", { n: a.delta })] : []));
+    const parts = applied.flatMap((a) => (a.type === "rep" && a.delta ? [t("visit.effectRep", { n: Math.round(a.delta) })] : a.type === "money" && a.delta ? [t("visit.effectMoney", { n: a.delta })]
+      : a.type === "rel" && a.tierUp && a.key ? [t("city.tierUp", { n: t("char." + a.key), r: t(`city.rel.${a.to}`) })] : []));
     if (parts.length) this.say(parts.join(" · "));
     return true;
   }

@@ -11,7 +11,8 @@ import { t } from "../ui/i18n";
 import { SHOPS, SHOP_BY_ID, CONS_BY_ID, CONS_TEXT, openTonight, closesAt, fmtHour, type ShopId } from "../data/shops";
 import { DialogueEngine, type ActionResult, type DAction } from "../data/dialogues";
 import { getShopScript, topicKey } from "../data/shopDialogues";
-import { seedOf, shopQuotes, buy, haggle, chat, relationOf, discountOf, quote, promoOf, REL_THRESHOLDS, type Quote } from "./economy";
+import { seedOf, shopQuotes, buy, haggle, chat, relationOf, discountOf, quote, promoOf, vendorId, SHOP_REL_GAIN, type Quote } from "./economy";
+import { affinity, tierOf, nextTier } from "../systems/relations";
 import { townSolids, townSpawn, spotWorld, TOWN_SPOTS, type SpotId } from "../world/town";
 import type { ShopInterior } from "../world/shops";
 import type { Mode } from "../characters/animals";
@@ -196,13 +197,17 @@ export class TownController {
       case "flag": eco.flags[a.key] = a.value ?? 1; return { kind: "flag" };
       case "chat": {
         const k = topicKey(id, a.topic); eco.flags[k] = (eco.flags[k] ?? 0) + 1;
-        const gained = chat(eco, id, this.day);
-        if (gained) { this.happyT = 1.6; audio.sfx("happy"); this.notify(t("city.gained", { n: SHOP_BY_ID[id].vendor.name })); }
+        const r = chat(eco, s.relations, id, this.day), gained = r.gained > 0;
+        if (gained) {
+          this.happyT = 1.6; audio.sfx("happy");
+          const n = SHOP_BY_ID[id].vendor.name;
+          this.notify(r.tierUp ? t("city.tierUp", { n, r: t(`city.rel.${r.to}`) }) : t("city.gained", { n }));
+        }
         this.g.persist();
         return { kind: "chat", topic: a.topic, gained };
       }
       case "haggle": {
- const h = haggle(this.seed, eco, id, this.day);
+ const h = haggle(this.seed, eco, s.relations, id, this.day);
         audio.sfx(h?.ok ? "perfect" : "worry");
         if (h?.ok) this.happyT = 1.2;
         this.interior?.setTags(this.quotes());
@@ -251,13 +256,13 @@ export class TownController {
   private pushDialog() {
     if (!this.engine || !this.shop) return;
     const v = this.engine.view(), def = SHOP_BY_ID[this.shop], eco = this.s.eco;
-    const rel = relationOf(eco, this.shop), pts = eco.rel[this.shop]?.pts ?? 0;
-    const relNext = rel === "friend" ? null : rel === "regular"
-      ? { n: REL_THRESHOLDS.friend - pts, r: t("city.rel.friend") } : { n: REL_THRESHOLDS.regular - pts, r: t("city.rel.regular") };
+    const aff = affinity(this.s.relations, vendorId(this.shop)), rel = tierOf(aff), nx = nextTier(aff);
+    // Prochain palier, exprimé en jours d'interaction (achat ou bavardage) : plus parlant que des points d'affinité.
+    const relNext = nx ? { n: Math.ceil(nx.need / SHOP_REL_GAIN), r: t(`city.rel.${nx.tier}`) } : null;
     const view: ShopDialog = {
       shopId: this.shop, shopName: def.name, vendor: def.vendor.name, species: def.standIn, voice: def.species,
       text: v.text, node: v.node, mood: this.happyT > 0 ? "happy" : v.mood, key: ++this.dlgKey,
-      relation: rel, relPts: pts, relNext, money: this.s.money, discount: discountOf(eco, this.shop, this.day),
+      relation: rel, relPts: aff, relNext, money: this.s.money, discount: discountOf(eco, this.s.relations, this.shop, this.day),
       choices: v.choices, canBack: v.canBack,
     };
     ui.set({ shopDialog: view });
@@ -275,7 +280,7 @@ export class TownController {
       shops: SHOPS.map((sh) => {
         const c = closesAt(sh.id, s.day);
         return { id: sh.id, name: sh.name, vendor: sh.vendor.name, species: sh.standIn, open: this.isOpen(sh.id), until: c ? fmtHour(c) : "",
-          relation: relationOf(s.eco, sh.id), visited: this.visited.has(sh.id), promo: this.isOpen(sh.id) && promoOf(this.seed, sh.id, s.day) !== null };
+          relation: relationOf(s.relations, sh.id), visited: this.visited.has(sh.id), promo: this.isOpen(sh.id) && promoOf(this.seed, sh.id, s.day) !== null };
       }),
       pending: s.eco.pending.map((p) => this.itemName(p.id)), basket: s.eco.boosts.map((b) => this.itemName(b)),
       menu: this.menu, locked: pc && typeof document !== "undefined" && !!document.pointerLockElement, needClick: pc && !this.menu && typeof document !== "undefined" && !document.pointerLockElement, touch: !pc,

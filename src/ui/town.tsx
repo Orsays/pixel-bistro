@@ -1,6 +1,7 @@
 // Interface de la soirée en ville (lot F) : bandeau, invite devant les portes, liste des boutiques (navigation tactile),
 // livraisons et panier, menu pause. Le dialogue et le catalogue s'affichent par-dessus (dialogbox.tsx, shopfront.tsx).
 import { useUI, type TownShop } from "./store";
+import type { Tier } from "../systems/relations";
 import { t } from "./i18n";
 import { game } from "../gameplay/game";
 import { audio } from "../audio/audio";
@@ -8,7 +9,8 @@ import { Icon } from "./icons";
 import { openSettings } from "./screens";
 import "./town.css";
 
-const HEARTS = { stranger: 1, regular: 2, friend: 3 } as const;
+// Étoiles = palier de relation (0 Inconnu … 4 Proche), systems/relations.ts.
+const HEARTS: Record<Tier, number> = { stranger: 0, acquaintance: 1, regular: 2, friend: 3, close: 4 };
 
 function ShopRow({ s }: { s: TownShop }) {
   return (
@@ -21,7 +23,7 @@ function ShopRow({ s }: { s: TownShop }) {
         <small>{s.vendor} · {s.open ? (s.until ? t("city.until", { h: s.until }) : t("city.open")) : t("city.closed")}</small>
       </span>
       <span className="tw-side">
- <span className="tw-hearts" title={t(`city.rel.${s.relation}`)}>{[0, 1, 2].map((k) => <Icon key={k} name={k < HEARTS[s.relation] ? "star" : "starEmpty"} />)}</span>
+ <span className="tw-hearts" title={t(`city.rel.${s.relation}`)}>{[0, 1, 2, 3].map((k) => <Icon key={k} name={k < HEARTS[s.relation] ? "star" : "starEmpty"} />)}</span>
  {s.promo && <em className="tw-promo">{t("city.promo")}</em>}
         {s.visited && <em className="tw-visited">{t("city.visited")}</em>}
       </span>

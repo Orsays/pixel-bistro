@@ -1,6 +1,7 @@
 // Store UI minimal (useSyncExternalStore) : le jeu 3D y pousse un snapshot HUD ~10 fois par seconde.
 import { useSyncExternalStore } from "react";
 import type { Line, RecordKey } from "../gameplay/recap";
+import type { Tier } from "../systems/relations";
 
 export type Screen = "boot" | "menu" | "newgame" | "firstrun" | "cine" | "play" | "dayEnd" | "shop" | "team" | "collection" | "map" | "journal" | "mastery" | "settings" | "credits" | "endless" | "finale" | "recipes" | "town";
 
@@ -31,13 +32,13 @@ export interface ShopDialog {
   voice: string;
   /** Réplique du vendeur et identifiant de nœud (relance l'effet machine à écrire quand il change). */
   text: string; node: string; mood: string; key: number;
-  relation: "stranger" | "regular" | "friend"; relPts: number; relNext: { n: number; r: string } | null;
+  relation: Tier; relPts: number; relNext: { n: number; r: string } | null;
   money: number; discount: number;
   choices: { id: string; label: string; disabled: string | null; tone: "main" | "close" | "info" }[];
   canBack: boolean;
 }
 /** Place des boutiques (lot F). */
-export interface TownShop { id: string; name: string; vendor: string; species: string; open: boolean; until: string; relation: "stranger" | "regular" | "friend"; visited: boolean; promo: boolean }
+export interface TownShop { id: string; name: string; vendor: string; species: string; open: boolean; until: string; relation: Tier; visited: boolean; promo: boolean }
 export interface TownView {
   day: number; money: number;
   /** Invite contextuelle (porte la plus proche). */

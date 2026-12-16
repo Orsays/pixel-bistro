@@ -3,6 +3,8 @@ import { newRecords, cleanRecords, type Records } from "../gameplay/recap";
 import { newCookbook, cleanCookbook, type Cookbook } from "../gameplay/cookbook";
 import { deserializeMastery, serializeMastery, newMasteryState, type SavedMastery } from "../gameplay/mastery";
 import { deserializeFlags, serializeFlags, newFlags, migrateLegacyChoices, type SavedFlags } from "../systems/flags";
+import { deserializeRelations, serializeRelations, newRelations, AFF_MAX, type SavedRelations } from "../systems/relations";
+import { legacyShopPoints, vendorId, SHOP_REL_GAIN } from "../gameplay/economy";
 import { cleanEcoState, newEcoState, type EcoState } from "../gameplay/economy";
 export type { EcoState };
 /** v5 (lot 6) : maîtrise. v6 (lot F) : soirée en ville (townPhase "none" | "evening"), drapeaux de dialogue et discussions. */
@@ -43,6 +45,9 @@ export interface SaveData {
   /** Drapeaux et décisions (systems/flags.ts, phase 2 / lot 3) — source unique des choix. Ajouté sans changer de
    *  version : réparé par `deserializeFlags`, et l'ancien `choices` y est migré au chargement (champ conservé, plus écrit). */
   flags: SavedFlags;
+  /** Relations (systems/relations.ts, phase 2 / lot 4) : affinité 0–100 par personnage, commerçants compris
+   *  (`vendor_<boutique>`). Ajouté sans changer de version ; les anciens `eco.rel` y sont migrés (points × 5). */
+  relations: SavedRelations;
 }
 
 export function newSave(playerName = "Nouveau", look = 0): SaveData {
@@ -55,6 +60,7 @@ export function newSave(playerName = "Nouveau", look = 0): SaveData {
     playtime: 0, updated: Date.now(),
     mastery: serializeMastery(newMasteryState()),
     flags: serializeFlags(newFlags()),
+    relations: serializeRelations(newRelations()),
   };
 }
 
@@ -108,6 +114,14 @@ export function migrate(raw: any): SaveData | null {
   out.mastery = serializeMastery(deserializeMastery(d.mastery));
   // Drapeaux (phase 2 / lot 3) : état réparé, puis anciens choix de visites migrés (sans écraser une décision existante)
   out.flags = serializeFlags(migrateLegacyChoices(deserializeFlags(d.flags), out.choices));
+  // Relations (phase 2 / lot 4) : état réparé, puis anciens points de boutique (eco.rel) migrés — sans jamais baisser
+  // une affinité déjà présente ; le jour du dernier point est repris pour garder le plafond « une fois par jour ».
+  const rel = deserializeRelations(d.relations);
+  for (const o of legacyShopPoints(d.eco)) {
+    const id = vendorId(o.shop); rel.aff[id] = Math.max(rel.aff[id] ?? 0, Math.min(AFF_MAX, o.pts * SHOP_REL_GAIN));
+    if (o.last >= 0 && rel.last[`${id}|visit`] === undefined) rel.last[`${id}|visit`] = o.last;
+  }
+  out.relations = serializeRelations(rel);
   // EcoState + townPhase (v4)
   out.eco = cleanEcoState(d.eco);
   out.townPhase = d.townPhase === "evening" ? "evening" : "none";

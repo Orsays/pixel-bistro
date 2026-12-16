@@ -6,6 +6,7 @@ import type { SaveData } from "../core/save";
 import { UP_BY_ID } from "../data/upgrades";
 import { SHOPS, SHOP_BY_ID, CONS_BY_ID, ESSENTIALS, shopOfUpgrade, isOpenDay, weekday, type ShopId } from "../data/shops";
 import { upgradeState, FX_KEYS } from "./progression";
+import { gain, tierOf, affinity, type RelState, type Tier, type GainResult } from "../systems/relations";
 
 // ---------- Bornes (contrat testé, cf. docs/BALANCE.md) ----------
 export const FACTOR_MIN = 0.85;
@@ -36,10 +37,11 @@ export const unit = (...parts: (string | number)[]) => hash32(...parts) / 429496
 export const seedOf = (s: Pick<SaveData, "playerName" | "restaurant">, salt: number | string = 0) => hash32("bistro", s.playerName, s.restaurant, salt);
 
 // ---------- État sauvegardé ----------
-export type Relation = "stranger" | "regular" | "friend";
+/** Relation avec un commerçant = palier de la bible (systems/relations.ts). Avant : 3 niveaux propres aux boutiques. */
+export type Relation = Tier;
 export interface EcoState {
-  /** Points de relation par boutique (+1 par jour avec achat) et dernier jour compté. */
-  rel: Partial<Record<ShopId, { pts: number; last: number }>>;
+  // `rel` (points par boutique) a été retiré (phase 2 / lot 4) : les commerçants sont des personnages de
+  // `save.relations` (identifiant `vendor_<boutique>`) ; les anciens points sont migrés par core/save.ts.
   /** Marchandage : jour de la dernière tentative et remise obtenue ce jour-là. */
   haggle: Partial<Record<ShopId, { day: number; off: number }>>;
   /** Ventes de consommables du jour : clé `jour:id`. Purgé chaque jour. */
@@ -53,14 +55,14 @@ export interface EcoState {
   /** Dernier jour où l'on a bavardé avec chaque vendeur (un point de relation par jour au plus, achat ou discussion). */
   chat: Partial<Record<ShopId, number>>;
 }
-export const newEcoState = (): EcoState => ({ rel: {}, haggle: {}, sold: {}, pending: [], boosts: [], flags: {}, chat: {} });
+export const newEcoState = (): EcoState => ({ haggle: {}, sold: {}, pending: [], boosts: [], flags: {}, chat: {} });
 
 const isShop = (k: string): k is ShopId => k in SHOP_BY_ID;
 const num = (v: unknown, d = 0) => (typeof v === "number" && Number.isFinite(v) ? v : d);
 /** Réparation défensive (sauvegarde modifiée à la main, version partielle…) : ne garde que ce qui est valide. */
 export function cleanEcoState(raw: unknown): EcoState {
   const e = newEcoState(); const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, any>;
-  for (const [k, v] of Object.entries(r.rel ?? {})) if (isShop(k) && v && typeof v === "object") e.rel[k] = { pts: Math.max(0, Math.floor(num((v as any).pts))), last: num((v as any).last, -1) };
+  // `rel` (anciens points par boutique) : ignoré ici, migré vers save.relations par core/save.ts (legacyShopPoints).
   for (const [k, v] of Object.entries(r.haggle ?? {})) if (isShop(k) && v && typeof v === "object") e.haggle[k] = { day: num((v as any).day, -1), off: Math.min(MAX_DISCOUNT, Math.max(0, num((v as any).off))) };
   for (const [k, v] of Object.entries(r.sold ?? {})) if (/^\d+:[a-z_0-9]+$/.test(k) && CONS_BY_ID[k.split(":")[1]]) e.sold[k] = Math.max(0, Math.floor(num(v)));
   if (Array.isArray(r.pending)) for (const p of r.pending) if (p && UP_BY_ID[p.id] && !e.pending.some((q) => q.id === p.id)) e.pending.push({ id: p.id, day: Math.max(1, Math.floor(num(p.day, 1))) });
@@ -145,34 +147,44 @@ export const soldKey = (d: number, id: string) => `${d}:${id}`;
 export const leftOf = (seed: number, eco: EcoState, id: string, d: number) => Math.max(0, stockOf(seed, id, d) - (eco.sold[soldKey(d, id)] ?? 0));
 
 // ---------- Relations et marchandage ----------
-export const REL_THRESHOLDS = { regular: 3, friend: 8 };
-export const REL_DISCOUNT: Record<Relation, number> = { stranger: 0, regular: 0.03, friend: 0.05 };
-/** Remise obtenue en cas de marchandage réussi, et chance de réussite, selon la relation. */
-export const HAGGLE: Record<Relation, { chance: number; off: number }> = { stranger: { chance: 0.35, off: 0.05 }, regular: { chance: 0.55, off: 0.07 }, friend: { chance: 0.75, off: 0.1 } };
+// Les commerçants sont des personnages de systems/relations.ts (`vendor_<boutique>`). Une interaction par jour et par
+// commerçant (achat OU bavardage, source « visit » partagée) rapporte SHOP_REL_GAIN d'affinité.
+// Rythme conservé : Connaissance (15) au 3e jour comme l'ancien « regular » (3 points) ; Habitué (35) au 7e jour
+// (ancien « friend » : 8e jour — un jour plus tôt, pour suivre les paliers de la bible).
+export const SHOP_REL_GAIN = 5;
+export const vendorId = (shop: ShopId) => `vendor_${shop}`;
+/** Jours d'interaction nécessaires pour atteindre un palier depuis 0 (pour les tests et l'interface). */
+export const daysToTier = (min: number) => Math.ceil(min / SHOP_REL_GAIN);
+export const REL_DISCOUNT: Record<Relation, number> = { stranger: 0, acquaintance: 0.03, regular: 0.05, friend: 0.05, close: 0.05 };
+/** Remise obtenue en cas de marchandage réussi, et chance de réussite, selon le palier. */
+export const HAGGLE: Record<Relation, { chance: number; off: number }> = {
+  stranger: { chance: 0.35, off: 0.05 }, acquaintance: { chance: 0.55, off: 0.07 },
+  regular: { chance: 0.75, off: 0.1 }, friend: { chance: 0.75, off: 0.1 }, close: { chance: 0.75, off: 0.1 },
+};
 
-export function relationOf(eco: EcoState, shop: ShopId): Relation {
-  const p = eco.rel[shop]?.pts ?? 0;
-  return p >= REL_THRESHOLDS.friend ? "friend" : p >= REL_THRESHOLDS.regular ? "regular" : "stranger";
-}
-/** +1 point au plus par jour et par boutique, à chaque jour où l'on y achète quelque chose. */
-export function notePurchase(eco: EcoState, shop: ShopId, d: number) {
-  const r = eco.rel[shop] ?? { pts: 0, last: -1 };
-  if (r.last !== d) { r.pts++; r.last = d; }
-  eco.rel[shop] = r;
-}
+export const relationOf = (rel: RelState, shop: ShopId): Relation => tierOf(affinity(rel, vendorId(shop)));
+/** Interaction du jour avec le commerçant (achat) : +SHOP_REL_GAIN au plus une fois par jour. */
+export const notePurchase = (rel: RelState, shop: ShopId, d: number) => gain(rel, vendorId(shop), SHOP_REL_GAIN, d, "visit", true);
 export const canHaggle = (eco: EcoState, shop: ShopId, d: number) => eco.haggle[shop]?.day !== d;
 /** Une tentative par boutique et par jour ; résultat déterministe (recharger ne change rien). */
-export function haggle(seed: number, eco: EcoState, shop: ShopId, d: number): { ok: boolean; off: number } | null {
+export function haggle(seed: number, eco: EcoState, rel: RelState, shop: ShopId, d: number): { ok: boolean; off: number } | null {
   if (!canHaggle(eco, shop, d) || !isOpenDay(shop, d)) return null;
-  const h = HAGGLE[relationOf(eco, shop)];
+  const h = HAGGLE[relationOf(rel, shop)];
   const ok = unit(seed, "haggle", shop, d) < h.chance;
   eco.haggle[shop] = { day: d, off: ok ? h.off : 0 };
   return { ok, off: ok ? h.off : 0 };
 }
 /** Remise totale du jour dans une boutique, plafonnée à MAX_DISCOUNT. */
-export function discountOf(eco: EcoState, shop: ShopId, d: number): number {
+export function discountOf(eco: EcoState, rel: RelState, shop: ShopId, d: number): number {
   const h = eco.haggle[shop]; const deal = h && h.day === d ? h.off : 0;
-  return Math.min(MAX_DISCOUNT, REL_DISCOUNT[relationOf(eco, shop)] + deal);
+  return Math.min(MAX_DISCOUNT, REL_DISCOUNT[relationOf(rel, shop)] + deal);
+}
+/** Anciens points de relation par boutique (`eco.rel`, avant le lot 4), lus dans une sauvegarde brute pour migration. */
+export function legacyShopPoints(rawEco: unknown): { shop: ShopId; pts: number; last: number }[] {
+  const r = rawEco && typeof rawEco === "object" ? (rawEco as Record<string, any>).rel : null;
+  if (!r || typeof r !== "object") return [];
+  return Object.entries(r).filter(([k, v]) => isShop(k) && v && typeof v === "object")
+    .map(([k, v]) => ({ shop: k as ShopId, pts: Math.max(0, Math.floor(num((v as any).pts))), last: Math.floor(num((v as any).last, -1)) }));
 }
 
 // ---------- Devis ----------
@@ -191,7 +203,7 @@ export const priceAt = (base: number, factor: number, discount: number) => Math.
 
 export function quote(seed: number, eco: EcoState, s: SaveData, id: string, d: number): Quote {
   const kind = kindOf(id), shop = shopOfItem(id), base = baseCost(id);
-  const factor = dayFactor(seed, id, d), discount = discountOf(eco, shop, d), price = priceAt(base, factor, discount);
+  const factor = dayFactor(seed, id, d), discount = discountOf(eco, s.relations, shop, d), price = priceAt(base, factor, discount);
   let blocked: Unavailable | null = null, left: number | undefined;
   if (kind === "consumable") {
     left = leftOf(seed, eco, id, d);
@@ -218,7 +230,7 @@ export function buy(seed: number, eco: EcoState, s: SaveData, id: string, d: num
   s.money -= q.price;
   if (q.kind === "upgrade") eco.pending.push({ id, day: Math.max(1, deliverOn) });
   else { eco.sold[soldKey(d, id)] = (eco.sold[soldKey(d, id)] ?? 0) + 1; eco.boosts.push(id); }
-  notePurchase(eco, q.shop, d);
+  notePurchase(s.relations, q.shop, d);
   return q;
 }
 /** Matin du jour `d` : livre les commandes dues (dans l'ordre d'achat), purge les ventes des jours passés. Renvoie les livraisons. */
@@ -248,14 +260,11 @@ export const bestPrice = (id: string) => priceAt(baseCost(id), FACTOR_MIN, MAX_D
 export const ALL_SHOPS = SHOPS.map((s) => s.id);
 
 // ---------- Aides pour la ville et les dialogues ----------
-/** Bavarder : +1 point de relation au plus par jour et par boutique (partagé avec les achats). Renvoie vrai si un point est gagné. */
-export function chat(eco: EcoState, shop: ShopId, d: number): boolean {
-  const already = eco.chat[shop] === d;
+/** Bavarder : affinité du jour avec le commerçant (partagée avec les achats). Renvoie le gain (gained = 0 si déjà
+ *  obtenu aujourd'hui), avec le passage de palier éventuel pour l'annoncer. */
+export function chat(eco: EcoState, rel: RelState, shop: ShopId, d: number): GainResult {
   eco.chat[shop] = d;
-  if (already) return false;
-  const before = eco.rel[shop]?.pts ?? 0;
-  notePurchase(eco, shop, d);
-  return (eco.rel[shop]?.pts ?? 0) > before;
+  return notePurchase(rel, shop, d);
 }
 export const chattedToday = (eco: EcoState, shop: ShopId, d: number) => eco.chat[shop] === d;
 /** Devis des articles visibles d'une boutique (débloqués au jour d), dans l'ordre du catalogue. */

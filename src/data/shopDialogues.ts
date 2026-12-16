@@ -3,6 +3,7 @@
 // ce qui change : la personnalité, les sujets de conversation, les répliques selon la relation, le jour et la promo.
 import { SHOP_BY_ID, type ShopId } from "./shops";
 import { canHaggle, relationOf, promoOf, recommend, nextUnlock, chattedToday, type Relation } from "../gameplay/economy";
+import { TIER_IDS } from "../systems/relations";
 import { fill, pick, tx, type DChoice, type DCtx, type DNode, type ShopScript, type Txt } from "./dialogues";
 
 interface Topic { id: string; label: Txt; lines: Txt[]; minRel?: Relation; minDay?: number; special?: boolean }
@@ -62,7 +63,7 @@ const BANKS: Record<ShopId, Bank> = {
       { id: "fastfoodix", label: ["FastFoodix", "FastFoodix"], minDay: 4, lines: [
         ["FastFoodix m'a commandé deux cents friteuses. En plastique. J'ai refusé. On a sa fierté.", "FastFoodix ordered two hundred fryers from me. Plastic ones. I said no. A badger has pride."],
         ["Leurs cuisines sont pleines de boutons et vides d'amour. Toi, au moins, tu sais ce que tu fais.", "Their kitchens are full of buttons and empty of love. You, at least, know what you're doing."]] },
-      { id: "rumor", label: ["Les rumeurs du quartier", "Neighbourhood rumours"], minDay: 6, minRel: "regular", special: true, lines: [
+      { id: "rumor", label: ["Les rumeurs du quartier", "Neighbourhood rumours"], minDay: 6, minRel: "acquaintance", special: true, lines: [
         ["On dit qu'il y a une cave sous ton bistro. Moi je dis rien, mais j'ai vendu une grosse clé à quelqu'un, il y a longtemps.", "Word is there's a cellar under your bistro. I'm saying nothing, but I sold a big key to someone, long ago."],
         ["Les lanternes de ta façade… mon père les a forgées. Il disait qu'elles s'allument pour les gens qui le méritent.", "The lanterns on your front… my father forged them. He said they light up for folks who deserve it."]] },
     ],
@@ -130,7 +131,7 @@ const BANKS: Record<ShopId, Bank> = {
       { id: "market", label: ["Le marché du samedi", "Saturday market"], lines: [
         ["Le samedi, c'est le marché ! Il y a toujours une provision en promo, c'est garanti, juré-craché. Enfin, juré.", "Saturday is market day! There's always a provision on sale, guaranteed, cross my heart. Well, cross it."],
         ["Mon secret pour le marché : arriver tôt, sourire beaucoup, et goûter tout ce qui se goûte.", "My market secret: arrive early, smile a lot, and taste everything tasteable."]] },
-      { id: "recipe", label: ["Une recette secrète ?", "A secret recipe?"], minDay: 7, minRel: "regular", special: true, lines: [
+      { id: "recipe", label: ["Une recette secrète ?", "A secret recipe?"], minDay: 7, minRel: "acquaintance", special: true, lines: [
  ["Une recette secrète ? Ta grand-mère en cachait partout dans ce bistro, tu sais. Des pages volantes, des notes… Cherche bien.", "A secret recipe? Your grandmother hid them all over that bistro, you know. Loose pages, notes… Look closely."],
         ["Les épices dorées, c'est elle qui me les a fait découvrir. Une pincée dans la sauce, et les clients reviennent.", "Golden spices, she's the one who showed me. A pinch in the sauce and customers come back."]] },
     ],
@@ -163,7 +164,7 @@ const BANKS: Record<ShopId, Bank> = {
       { id: "music", label: ["La fanfare", "The brass band"], lines: [
         ["Je joue dans la fanfare du quartier. Le jukebox de ton bistro, c'est un peu mon cousin.", "I play in the neighbourhood band. Your bistro's jukebox is a bit like my cousin."],
         ["La musique, c'est comme l'engrais : un peu, ça fait pousser. Trop, ça brûle tout.", "Music is like fertiliser: a little makes things grow. Too much burns everything."]] },
-      { id: "lanterns", label: ["Les lanternes", "The lanterns"], minDay: 5, minRel: "regular", special: true, lines: [
+      { id: "lanterns", label: ["Les lanternes", "The lanterns"], minDay: 5, minRel: "acquaintance", special: true, lines: [
         ["Le soir, depuis mon balcon, je compte les lanternes allumées sur ta façade. Il y en a un peu plus chaque semaine.", "In the evening, from my balcony, I count the lit lanterns on your front. A few more every week."],
         ["Ta grand-mère m'achetait des guirlandes pour les fêtes. Elle disait qu'un bistro sans lumière, c'est une chanson sans refrain.", "Your grandmother bought garlands from me for the holidays. She said a bistro without lights is a song without a chorus."]] },
     ],
@@ -197,7 +198,7 @@ const BANKS: Record<ShopId, Bank> = {
       { id: "service", label: ["L'art du service", "The art of service"], lines: [
         ["Règle numéro un : le client à la fenêtre est pressé. Règle numéro deux : il l'est encore plus que vous ne croyez.", "Rule one: the customer at the window is in a hurry. Rule two: even more than you think."],
  ["Un menu complet, servi chaud, avec un sourire. Voilà la formule. Le sourire est gratuit, profitez-en.", "A full menu, served hot, with a smile. That's the formula. The smile is free, use it."]] },
-      { id: "notebook", label: ["Votre carnet", "Your notebook"], minDay: 6, minRel: "regular", special: true, lines: [
+      { id: "notebook", label: ["Votre carnet", "Your notebook"], minDay: 6, minRel: "acquaintance", special: true, lines: [
         ["Mon carnet ? Trente ans de notes. Votre grand-mère y figure, page 112 : « service impeccable, tarte aux pommes inoubliable ».", "My notebook? Thirty years of notes. Your grandmother is in it, page 112: « flawless service, unforgettable apple pie »."],
  ["J'ai aussi une page sur FastFoodix. Elle est très courte. Et très sévère.", "I also have a page on FastFoodix. It is very short. And very harsh."]] },
     ],
@@ -230,7 +231,7 @@ const BANKS: Record<ShopId, Bank> = {
       { id: "plans", label: ["Les plans du bistro", "The bistro plans"], minDay: 6, lines: [
         ["Une cuisine plus grande, c'est plus de mains et plus d'assiettes. Ça change la vie d'un cuistot.", "A bigger kitchen means more hands and more plates. It changes a cook's life."],
         ["Une terrasse d'abord, puis un étage, puis un jardin sur le toit. Dans cet ordre, c'est logique et c'est beau.", "A terrace first, then upstairs, then a rooftop garden. In that order, it's logical and it's beautiful."]] },
-      { id: "dream", label: ["Le grand projet", "The big project"], minDay: 10, minRel: "regular", special: true, lines: [
+      { id: "dream", label: ["Le grand projet", "The big project"], minDay: 10, minRel: "acquaintance", special: true, lines: [
         ["Mon rêve ? Un jardin sur ton toit, avec des lanternes et une vue sur toute la ville. On y arrivera, toi et moi.", "My dream? A garden on your roof, with lanterns and a view of the whole town. We'll get there, you and me."],
         ["Ton bistro, je l'ai visité quand j'étais ourson. Ta grand-mère m'avait donné une crêpe. Je lui dois bien un étage.", "I visited your bistro when I was a cub. Your grandmother gave me a crêpe. I owe her a floor at least."]] },
     ],
@@ -247,7 +248,8 @@ const BANKS: Record<ShopId, Bank> = {
 };
 
 // ---------------------------------------------------------------- construction du script commun
-const relRank: Record<Relation, number> = { stranger: 0, regular: 1, friend: 2 };
+// Rang des paliers (systems/relations.ts). Banques de répliques : `regular` = dès Connaissance, `friend` = dès Habitué (anciens seuils 3 et 8 points).
+const relRank = (r: Relation) => TIER_IDS.indexOf(r);
 const visitsKey = (s: ShopId) => `visits_${s}`;
 const seenKey = (s: ShopId) => `seen_${s}`;
 export const topicKey = (s: ShopId, id: string) => `t_${s}_${id}`;
@@ -256,7 +258,7 @@ export const topicKey = (s: ShopId, id: string) => `t_${s}_${id}`;
 function vars(c: DCtx, extra: Record<string, string | number> = {}) {
   return { player: c.save.playerName, resto: c.save.restaurant, name: SHOP_BY_ID[c.shop].vendor.name, ...extra };
 }
-const topicsFor = (b: Bank, c: DCtx) => b.topics.filter((t) => c.day >= (t.minDay ?? 0) && relRank[relationOf(c.eco, c.shop)] >= relRank[t.minRel ?? "stranger"]);
+const topicsFor = (b: Bank, c: DCtx) => b.topics.filter((t) => c.day >= (t.minDay ?? 0) && relRank(relationOf(c.save.relations, c.shop)) >= relRank(t.minRel ?? "stranger"));
 
 export function buildScript(shop: ShopId): ShopScript {
   const b = BANKS[shop];
@@ -286,14 +288,14 @@ export function buildScript(shop: ShopId): ShopScript {
       ],
       say: (c) => {
         const first = (c.eco.flags[visitsKey(shop)] ?? 0) <= 1;
- const rel = relationOf(c.eco, shop);
-        const pool = first ? b.first : rel === "friend" ? b.friend : rel === "regular" ? b.regular : b.stranger;
+        const rel = relRank(relationOf(c.save.relations, shop));
+        const pool = first ? b.first : rel >= relRank("regular") ? b.friend : rel >= relRank("acquaintance") ? b.regular : b.stranger;
         let s = fill(pick(pool, c, "hello"), vars(c));
         const promo = promoOf(c.seed, shop, c.day);
         if (promo) s += " " + fill(pick(b.promo, c, "promo"), vars(c, { item: c.itemName(promo) }));
         return s;
       },
-      mood: (c) => (relationOf(c.eco, shop) === "friend" ? "happy" : "idle"),
+      mood: (c) => (relRank(relationOf(c.save.relations, shop)) >= relRank("regular") ? "happy" : "idle"),
       choices: main,
     },
     menu: { id: "menu", say: (c) => fill(pick(b.menu, c, `menu${c.eco.flags[visitsKey(shop)] ?? 0}`), vars(c)), choices: main },
@@ -362,7 +364,7 @@ export function buildScript(shop: ShopId): ShopScript {
     },
     bye: {
       id: "bye",
-      say: (c) => fill(pick(relationOf(c.eco, shop) === "friend" ? b.byeFriend : b.bye, c, "bye"), vars(c)),
+      say: (c) => fill(pick(relRank(relationOf(c.save.relations, shop)) >= relRank("regular") ? b.byeFriend : b.bye, c, "bye"), vars(c)),
       mood: "happy",
       choices: () => [
  { id: "leave", label: L.leave, action: { type: "leave" }, tone: "close" },
