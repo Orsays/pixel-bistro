@@ -20,7 +20,7 @@ import { buildAnimal, animate, type Rig } from "../characters/animals";
 import type { PalName } from "../render/palette";
 import { dayDef, CAMPAIGN_DAYS, actOf, type DayDef } from "../data/days";
 import { EMPLOYEES } from "../data/employees";
-import { RECIPES } from "../data/recipes";
+import { RECIPES, RECIPE_BY_ID } from "../data/recipes";
 import { ING_BY_ID } from "../data/ingredients";
 import { EVENT_DEFS } from "../data/events";
 import { hasIcon } from "../ui/icons";
@@ -37,7 +37,7 @@ import type { Floater } from "../ui/store";
 import { TownController } from "./town";
 import { deliver, consumeBoosts, boostFx } from "./economy";
 // Maîtrise (Lot 6)
-import { emptyMastery, updatePerfectionChain, updateFlowState, updateChallenges, checkTipUnlocks, computeGrade, computeTotalScore, serializeMastery, deserializeMastery, type MasteryState } from "./mastery";
+import { emptyMastery, beginService, recordOrder, tickFlow, endService, checkTipUnlocks, serializeMastery, deserializeMastery, type MasteryState, type ChallengeType, type TipContext } from "./mastery";
 
 // Points de vue du mode tactile B : layout.NAV_NODES (données pures, testées : nœuds libres, tout est à portée).
 const NODES = L.NAV_NODES;
@@ -238,6 +238,8 @@ export class Game {
     this.refreshWorld(); this.world.setPlates(this.plates);
     this.p.x = L.START.x; this.p.z = L.START.z; this.p.yaw = L.START.yaw; this.p.pitch = -0.1; this.p.y = 0; this.view.node = 4; this.nav.node = -1;
     this.t = 0; this.frac = 0; this.ds = newDayStats(); this.speedMul = 1; this.ticketsOpen = false; this.ticketSel = -1; feel.reset();
+    beginService(this.mastery); this.flowEntered = false; // maîtrise : chaîne, Flow et menus du service repartent de zéro
+    checkTipUnlocks(this.mastery, this.tipCtx()); // astuces liées à l'équipe et aux améliorations achetées la veille
     this.tut.on = !this.endless && s.day === 1 && !s.tutorialDone; this.tut.step = 1; this.tut.done.clear();
     this.spawnNotes(); this.renderHeld();
 
@@ -307,9 +309,8 @@ export class Game {
       perfect: this.ds.perfect, bestStreak: this.ds.bestStreak, records: [] as RecordKey[], teaser: [] as Line[], wishes: [] as Line[] };
     this.ticketsOpen = false;
 
-    // Maîtrise (Lot 6) : mise à jour défis fin de service
-    updateChallenges(this.mastery, { type: "serviceEnd", value: this.ds.burnt });
-    if (this.ds.burnt === 0) this.mastery.serviceStats.noBurnServices++;
+    // Maîtrise : « Zéro brûlé » ne compte que pour une journée réussie avec au moins un client servi.
+    this.announceMastery(endService(this.mastery, { met, served: this.ds.served, burnt: this.ds.burnt }, this.tipCtx()));
 
     if (met) {
       s.stars[String(s.day)] = Math.max(s.stars[String(s.day)] ?? 0, stars);
@@ -661,48 +662,55 @@ export class Game {
     }
     if (p.combo) { feel.trigger("combo"); audio.sfx("combo", { i: p.combos ?? 1 }); } else if (!p.perfect) feel.trigger("pay");
 
-    // --- Maîtrise (Lot 6) : chaîne de perfection, note, Flow, défis ---
-    const perfect = p.perfect ?? false;
-    const quality = p.quality ?? 0;
-    const chainLen = this.mastery.chain.current + (perfect ? 1 : 0);
-    const grade = computeGrade(quality, chainLen);
-
-    // Chaîne de perfection
-    updatePerfectionChain(this.mastery, perfect);
-    this.lastOrderPerfect = perfect;
-    this.lastOrderChain = this.mastery.chain.current;
-    this.lastOrderQuality = quality;
-
-    // Note de la commande
-    const recipeKey = p.c?.order?.[0] ?? "unknown";
-    this.mastery.grades[recipeKey] = grade;
-
-    // État Flow
-    updateFlowState(this.mastery, 1/60, perfect, this.mastery.chain.current);
-    if (this.mastery.flow.active && !this.flowEntered) {
-      this.flowEntered = true;
-      feel.trigger("flowEnter");
-      audio.sfx("flowEnter");
-      this.say(t("msg.flowEnter"));
-    } else if (!this.mastery.flow.active && this.flowEntered) {
-      this.flowEntered = false;
+    // --- Maîtrise : chaîne, note (meilleure conservée), Flow, compteurs, défis, astuces ---
+    const perfect = !!p.perfect;
+    const quality = typeof p.quality === "number" ? p.quality : 0;
+    const order: string[] = p.c?.order ?? [], qual: number[] = p.c?.qual ?? [];
+    const perfQ = FEEL.micro.perfect.quality;
+    let perfectSteaks = 0, perfectFries = 0;
+    order.forEach((id, i) => {
+      if ((qual[i] ?? 0) < perfQ) return;
+      const r = RECIPE_BY_ID[id];
+      perfectSteaks += (r?.parts ?? []).filter((x: string) => x === "patty:cooked").length;
+      if (id === "fries") perfectFries++;
+    });
+    const res = recordOrder(this.mastery, {
+      perfect, quality, recipeId: order[0] ?? "unknown", waited: typeof p.waited === "number" ? p.waited : Infinity,
+      combo: !!p.combo, tip: p.tip ?? 0, atTable: p.c?.kind === "table", perfectSteaks, perfectFries,
+    }, this.tipCtx());
+    this.lastOrderPerfect = perfect; this.lastOrderChain = this.mastery.chain.current; this.lastOrderQuality = quality;
+    if (res.flowBonus > 0) {
+      // Récompense réelle du Flow : pourboire supplémentaire, compté dans l'argent et le bilan du jour.
+      this.save.money += res.flowBonus; this.ds.earned += res.flowBonus; this.ds.tips += res.flowBonus;
+      this.addFloats([{ kind: "text", text: t("mastery.flowBonus", { n: res.flowBonus }), cls: "gold", x: sp.x, y: sp.y - 60 }]);
     }
-
-    // Défis
-    updateChallenges(this.mastery, { type: "chainUpdate", value: this.mastery.chain.current });
-    if (perfect) updateChallenges(this.mastery, { type: "fastServe" });
-    if (p.combo) updateChallenges(this.mastery, { type: "combo" });
-    if (p.tip > 0) updateChallenges(this.mastery, { type: "tip", value: p.tip });
-
-    // Astuces
-    checkTipUnlocks(this.mastery, this.save);
-
-    // Score total
-    this.mastery.totalScore = computeTotalScore(this.mastery);
-
-    // Sauvegarder la maîtrise dans la sauvegarde
+    this.onFlowChange();
+    this.announceMastery(res.completed);
     this.save.mastery = serializeMastery(this.mastery);
     this.persist();
+  }
+
+  /** Contexte hors maîtrise utile aux astuces (équipe, améliorations). */
+  private tipCtx(): TipContext {
+    const s = this.save;
+    return { hiredCount: Object.values(s?.emp ?? {}).filter((e) => e.hired).length, upgradeCount: s?.upgrades.length ?? 0 };
+  }
+
+  /** Entrée / sortie du Flow : retour visuel et sonore à l'entrée. */
+  private onFlowChange() {
+    if (this.mastery.flow.active && !this.flowEntered) {
+      this.flowEntered = true; feel.trigger("flowEnter"); audio.sfx("flowEnter"); this.say(t("msg.flowEnter"));
+    } else if (!this.mastery.flow.active && this.flowEntered) this.flowEntered = false;
+  }
+
+  /** Défis terminés : annonce + application immédiate des bonus permanents (computeStats lit la maîtrise sauvegardée). */
+  private announceMastery(done: ChallengeType[]) {
+    if (!done.length) return;
+    this.save.mastery = serializeMastery(this.mastery);
+    const msgs = done.map((id) => t("mastery.challengeDone", { n: t(`challenge.${id}.name`), r: t(`mastery.reward.${id}`) }));
+    this.say(msgs.join(" · "), "star");
+    audio.fanfare("jingle");
+    this.stats = computeStats(this.save, getSettings().assist, this.boost);
   }
 
   /** Audio adaptatif (lot 4) : intensité cible du service (tickets en attente, clients impatients) et taille de la salle. */
@@ -949,17 +957,11 @@ export class Game {
     for (const n of this.notes) { n.mesh.rotation.y += dt * 2; n.mesh.position.y += Math.sin(this.time * 3) * 0.0015; if (Math.random() < dt * 3) this.world.particles.emit(n.mesh.position.x, n.mesh.position.y, n.mesh.position.z, { n: 1, color: "butter", vy: 0.4, size: 0.03, life: 0.8 }); }
     // fumée de cheminée
     if (Math.random() < dt * 2) this.world.particles.emit(-2.4, H2, 1.9, { n: 1, color: "cream", vy: 0.6, size: 0.12, grow: 0.3, life: 2.5, vx: 0.1 });
-    // Maîtrise (Lot 6) : mise à jour Flow pendant le service
+    // Maîtrise : la jauge de Flow baisse avec le temps (par seconde, pas par image) ; le temps en Flow fait avancer le défi.
     if (this.phase === "running" || this.phase === "closing") {
-      updateFlowState(this.mastery, dt, false, this.mastery.chain.current);
-      if (this.mastery.flow.active && !this.flowEntered) {
-        this.flowEntered = true;
-        feel.trigger("flowEnter");
-        audio.sfx("flowEnter");
-        this.say(t("msg.flowEnter"));
-      } else if (!this.mastery.flow.active && this.flowEntered) {
-        this.flowEntered = false;
-      }
+      const r = tickFlow(this.mastery, dt);
+      this.onFlowChange();
+      this.announceMastery(r.completed);
     }
     if (this.toastT > 0) this.toastT -= dt;
     if (this.eventT > 0) this.eventT -= dt;

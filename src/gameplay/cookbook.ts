@@ -4,6 +4,7 @@
 import { RECIPES, COMBO_BONUS, MAIN_CATS, type Recipe, type Cat } from "../data/recipes";
 import { ING_BY_ID, COOK_RULES, CHOP_CLICKS, type CookStation } from "../data/ingredients";
 import { COLLECTIBLES } from "../data/story";
+import { isChallengeDone, type ChallengeType } from "./mastery";
 
 export const BOOK_CATS: Cat[] = ["burger", "hotdog", "taco", "salad", "side", "drink", "dessert"];
 export const MAX_PINS = 3;
@@ -96,11 +97,15 @@ export function tipOf(r: Recipe): BookLine {
   return { icon: "gift", key: "book.tip.side", vars: { p: Math.round(COMBO_BONUS * 100) } };
 }
 
-/** Débloquée pour cette partie ? (même règle que progression.recipeUnlocked) */
-export const isUnlocked = (r: Recipe, s: { day: number; found: string[] }) => s.day >= r.unlock && (!r.secret || s.found.includes(r.secret));
+type UnlockCtx = { day: number; found: string[]; mastery?: unknown };
+const masteryDone = (s: UnlockCtx, id: string) => isChallengeDone(s.mastery as any, id as ChallengeType);
+/** Débloquée pour cette partie ? Source unique : progression.recipeUnlocked délègue à cette fonction. */
+export const isUnlocked = (r: Recipe, s: UnlockCtx) =>
+  s.day >= r.unlock && (!r.secret || s.found.includes(r.secret)) && (!r.mastery || masteryDone(s, r.mastery));
 /** Indice de déblocage d'une recette verrouillée. */
-export function unlockHint(r: Recipe, s: { day: number; found: string[] }): BookLine {
+export function unlockHint(r: Recipe, s: UnlockCtx): BookLine {
   if (s.day < r.unlock) return { icon: "clock", key: "book.lock.day", vars: { n: r.unlock } };
+  if (r.mastery && !masteryDone(s, r.mastery)) return { icon: "sparkle", key: "book.lock.mastery", vars: { nameKey: `challenge.${r.mastery}.name` } };
   const c = COLLECTIBLES.find((x) => x.id === r.secret);
   return { icon: "letter", key: "book.lock.secret", vars: { n: c?.day ?? r.unlock } };
 }

@@ -4,6 +4,8 @@ export type Cat = "burger" | "hotdog" | "taco" | "salad" | "side" | "drink" | "d
 export interface Recipe {
   id: string; cat: Cat; icon: string; price: number; unlock: number;
   parts?: string[]; direct?: string; secret?: string; // secret = id de collectible requis
+  /** Défi de maîtrise à terminer pour débloquer la recette (récompense de gameplay/mastery.ts). */
+  mastery?: string;
 }
 
 const B = (...extra: string[]) => ["bun:raw", ...extra];
@@ -21,6 +23,7 @@ export const RECIPES: Recipe[] = [
   { id: "burger_epices", cat: "burger", icon: "sparkle", price: 26, unlock: 18, parts: B(P, BA, L, T, O, C) },
   { id: "burger_tempete", cat: "burger", icon: "storm", price: 30, unlock: 25, parts: B(P, P, BA, O, C, T) },
   { id: "burger_odette", cat: "burger", icon: "owl", price: 34, unlock: 26, parts: B(P, P, BA, C, O, T, L), secret: "c09" },
+  { id: "burger_maitre", cat: "burger", icon: "sparkle", price: 28, unlock: 12, parts: B(P, BA, C, O, L), mastery: "perfectChain" },
   { id: "hotdog", cat: "hotdog", icon: "hotdog", price: 9, unlock: 7, parts: B("sausage:cooked", "ketchup:raw") },
   { id: "hotdog_mustard", cat: "hotdog", icon: "hotdog", price: 10, unlock: 8, parts: B("sausage:cooked", "mustard:raw") },
   { id: "hotdog_onion", cat: "hotdog", icon: "hotdog", price: 13, unlock: 9, parts: B("sausage:cooked", O, "mustard:raw") },

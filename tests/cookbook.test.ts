@@ -12,8 +12,9 @@ import { hasIcon } from "../src/ui/icons";
 const ok = (l: BookLine) => has(l.key) && hasIcon(l.icon) && Object.entries(l.vars ?? {}).every(([k, v]) => !k.endsWith("Key") || has(String(v)));
 
 describe("livre : contenu dérivé des données", () => {
-  it("toutes les recettes du jeu (30) sont rangées dans un chapitre", () => {
-    expect(RECIPES.length).toBe(30);
+  // 31 depuis la phase 2 / lot 1 : ajout du « Burger du Maître », récompense du défi de maîtrise perfectChain.
+  it("toutes les recettes du jeu (31) sont rangées dans un chapitre", () => {
+    expect(RECIPES.length).toBe(31);
     for (const r of RECIPES) expect(BOOK_CATS).toContain(r.cat);
   });
   it("chaque recette a des étapes, ingrédients, conseil et indice entièrement traduits", () => {

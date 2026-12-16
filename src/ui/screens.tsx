@@ -9,6 +9,7 @@ import { buyUpgrade, upgradeState, upgradeEmployee, empHired } from "../gameplay
 import { EMPLOYEES } from "../data/employees";
 import { COLLECTIBLES, VISITS, lanternsLit, keyLanternsLit } from "../data/story";
 import { actOf } from "../data/days";
+import { deserializeMastery, CHALLENGE_IDS, FLOW_TIP_BONUS } from "../gameplay/mastery";
 import { NAMED } from "../data/customers";
 import { audio } from "../audio/audio";
 import { Icon } from "./icons";
@@ -241,7 +242,7 @@ export function NavBar() {
   const s = game.save;
   return (
     <div className="row nav">
-      <Btn onClick={() => ui.set({ screen: "team" })}>{t("ui.team")}</Btn><Btn onClick={() => ui.set({ screen: "map" })}>{t("ui.map")}</Btn><Btn onClick={() => ui.set({ screen: "journal" })}>{t("ui.journal")}</Btn>
+      <Btn onClick={() => ui.set({ screen: "team" })}>{t("ui.team")}</Btn><Btn onClick={() => ui.set({ screen: "map" })}>{t("ui.map")}</Btn><Btn onClick={() => ui.set({ screen: "journal" })}>{t("ui.journal")}</Btn><Btn onClick={() => ui.set({ screen: "mastery" })}>{t("mastery.title")}</Btn>
       <Btn onClick={() => ui.set({ screen: "collection" })}>{t("ui.collection")}</Btn><Btn onClick={openSettings}><Icon name="gear" /> {t("ui.settings")}</Btn>
       {game.endless && <Btn onClick={() => { s.endless.board.push({ days: s.day - 31, money: s.money, date: new Date().toLocaleDateString() }); s.endless.board.sort((a, b) => b.days - a.days).splice(8); game.persist(); game.quitToMenu(); }}>{t("ui.endRun")}</Btn>}
       <Btn kind="primary" onClick={() => game.showDayCine()}>{t("ui.nextDay")} ({s.day})</Btn>
@@ -310,6 +311,55 @@ export function Journal() {
     <Panel title={t("ui.journalTitle")} wide>
       <div className="journal">{days.map((d) => <div key={d} className="entry"><b>{t("ui.dayN", { n: d })} — {t(`story.d${d}.t`)}</b> <Stars n={s.stars[String(d)] ?? 0} /><p>{t(`story.d${d}.p`)}</p>
         {VISITS.filter((v) => v.day === d && s.seen.includes("v:" + v.id)).map((v) => <p key={v.id} className="quote">« {t("visit." + v.id)} » — {t("char." + v.char)}</p>)}</div>)}</div>
+      <Btn onClick={() => ui.set({ screen: "shop" })}>{t("ui.back")}</Btn>
+    </Panel>
+  );
+}
+
+// ---------------------------------------------------------------- Maîtrise (phase 2 / lot 1)
+/** Valeur courante d'une condition d'astuce, pour afficher la progression d'une astuce verrouillée. */
+function tipProgress(cond: string, m: ReturnType<typeof deserializeMastery>): number {
+  const s = game.save, k = m.counters;
+  switch (cond) {
+    case "serve_10_perfect_steaks": return k.perfectSteaks;
+    case "serve_20_perfect_fries": return k.perfectFries;
+    case "reach_chain_5": return m.chain.bestEver;
+    case "serve_30_tables": return k.tablesServed;
+    case "serve_10_combos": return k.combosServed;
+    case "hire_3_employees": return Object.values(s.emp ?? {}).filter((e) => e.hired).length;
+    case "buy_5_upgrades": return s.upgrades.length;
+    default: return 0;
+  }
+}
+export function MasteryScreen() {
+  const m = deserializeMastery(game.save.mastery);
+  const grades = Object.values(m.grades);
+  const n = (g: string) => grades.filter((x) => x === g).length;
+  return (
+    <Panel title={t("mastery.title")} wide>
+      <div className="journal mastery">
+        <div className="entry">
+   <b>{t("mastery.chain")}</b> — {t("mastery.recordChain", { n: m.chain.bestEver })}
+   <p>{t("mastery.flowBest", { t: Math.round(m.flow.bestTime) })} · {t("mastery.totalScore", { n: m.totalScore })}</p>
+          <p className="quote">{t("mastery.flowHow", { n: FLOW_TIP_BONUS })}</p>
+   <p>{t("mastery.gradeCounts", { s: n("S"), a: n("A"), b: n("B"), c: n("C"), d: n("D") })}</p>
+        </div>
+        <div className="entry"><b>{t("mastery.challenges")}</b>
+          {CHALLENGE_IDS.map((id) => { const c = m.challenges[id]; const pct = Math.round((c.progress / c.target) * 100); return (
+            <div key={id} className="mastery-row">
+       <p><b>{t(c.nameKey)}</b> — {t(c.descKey, { target: c.target })} <span className={c.completed ? "quote" : ""}>{c.completed ? t("mastery.challengeCompleted") : t("mastery.challengeProgress", { current: Math.floor(c.progress), target: c.target })}</span></p>
+       <div className="mastery-bar" role="progressbar" aria-valuemin={0} aria-valuemax={c.target} aria-valuenow={Math.floor(c.progress)}><i style={{ width: pct + "%" }} /></div>
+       <small>{t("mastery.reward", { r: t(`mastery.reward.${id}`) })}</small>
+     </div>); })}
+        </div>
+        <div className="entry"><b>{t("mastery.tips")}</b>
+   {m.tips.map((tp) => <p key={tp.id}>{tp.unlocked ? <><b>{t(tp.titleKey)}</b> — {t(tp.bodyKey)}</> : <><b>{t("mastery.tipLocked")}</b> — {t(`mastery.lock.${tp.unlockCondition}`, { c: tipProgress(tp.unlockCondition, m) })}</>}</p>)}
+        </div>
+        <div className="entry"><b>{t("mastery.counters")}</b>
+          <p>{t("mastery.cnt.steaks", { n: m.counters.perfectSteaks })} · {t("mastery.cnt.fries", { n: m.counters.perfectFries })} · {t("mastery.cnt.tables", { n: m.counters.tablesServed })}</p>
+          <p>{t("mastery.cnt.combos", { n: m.counters.combosServed })} · {t("mastery.cnt.fast", { n: m.counters.fastOrders })} · {t("mastery.cnt.tips", { n: Math.round(m.counters.tipsTotal) })}</p>
+        </div>
+      </div>
       <Btn onClick={() => ui.set({ screen: "shop" })}>{t("ui.back")}</Btn>
     </Panel>
   );

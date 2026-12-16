@@ -1,7 +1,7 @@
 // Sauvegarde : 3 emplacements localStorage, versionnée, migrations, export/import fichier, résistante aux corruptions.
 import { newRecords, cleanRecords, type Records } from "../gameplay/recap";
 import { newCookbook, cleanCookbook, type Cookbook } from "../gameplay/cookbook";
-import { deserializeMastery } from "../gameplay/mastery";
+import { deserializeMastery, serializeMastery, newMasteryState, type SavedMastery } from "../gameplay/mastery";
 import { cleanEcoState, newEcoState, type EcoState } from "../gameplay/economy";
 export type { EcoState };
 /** v5 (lot 6) : maîtrise. v6 (lot F) : soirée en ville (townPhase "none" | "evening"), drapeaux de dialogue et discussions. */
@@ -37,8 +37,8 @@ export interface SaveData {
   time?: number;
   frac?: number;
   playtime: number; updated: number;
-  /** Maîtrise (Lot 6) : chaîne perfection, Flow, notes, défis, astuces. */
-  mastery?: any;
+  /** Maîtrise : records, notes, défis, astuces, compteurs (format de gameplay/mastery.ts, réparé par deserializeMastery). */
+  mastery?: SavedMastery;
 }
 
 export function newSave(playerName = "Nouveau", look = 0): SaveData {
@@ -49,7 +49,7 @@ export function newSave(playerName = "Nouveau", look = 0): SaveData {
     eco: newEcoState(),
     townPhase: "none",
     playtime: 0, updated: Date.now(),
-    mastery: { chain: { current: 0, best: 0, bestEver: 0 }, flow: { active: false, meter: 0, timeInFlow: 0, bestTime: 0 }, grades: {}, challenges: {}, tips: [], totalScore: 0, serviceStats: { perfectOrders: 0, totalOrders: 0, maxChain: 0, flowTime: 0, noBurnServices: 0 } },
+    mastery: serializeMastery(newMasteryState()),
   };
 }
 
@@ -100,7 +100,7 @@ export function migrate(raw: any): SaveData | null {
   out.records = cleanRecords(d.records);
   out.cookbook = cleanCookbook(d.cookbook);
   // Maîtrise (v5)
-  out.mastery = deserializeMastery(d.mastery);
+  out.mastery = serializeMastery(deserializeMastery(d.mastery));
   // EcoState + townPhase (v4)
   out.eco = cleanEcoState(d.eco);
   out.townPhase = d.townPhase === "evening" ? "evening" : "none";

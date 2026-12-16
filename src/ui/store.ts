@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from "react";
 import type { Line, RecordKey } from "../gameplay/recap";
 
-export type Screen = "boot" | "menu" | "newgame" | "firstrun" | "cine" | "play" | "dayEnd" | "shop" | "team" | "collection" | "map" | "journal" | "settings" | "credits" | "endless" | "finale" | "recipes" | "town";
+export type Screen = "boot" | "menu" | "newgame" | "firstrun" | "cine" | "play" | "dayEnd" | "shop" | "team" | "collection" | "map" | "journal" | "mastery" | "settings" | "credits" | "endless" | "finale" | "recipes" | "town";
 
 /** Ingrédient d'une recette sur le ticket : type (ex. "patty") et préparation attendue (cuit, coupé, brut…). */
 export interface TicketPart { type: string; state: string; icon: string }

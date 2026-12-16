@@ -4,6 +4,8 @@ import { UP_BY_ID } from "../data/upgrades";
 import { RECIPES, COMBO_BONUS, MAIN_CATS, type Recipe } from "../data/recipes";
 import { EMPLOYEES, EMP_BY_ID } from "../data/employees";
 import { INGREDIENTS } from "../data/ingredients";
+import { masteryPerks } from "./mastery";
+import { isUnlocked } from "./cookbook";
 
 export interface Stats {
   grillSlots: number; fryerSlots: number; ovenSlots: number; hands: number; plates: number; chopClicks: number;
@@ -21,6 +23,7 @@ export function addFx(st: Stats, fx: Record<string, number>) {
 export function computeStats(s: SaveData, assist = false, extra?: Record<string, number>): Stats {
   const st: Stats = { grillSlots: 2, fryerSlots: 1, ovenSlots: 1, hands: 2, plates: 6, chopClicks: 3, burnWindow: 1, cookSpeed: 1, tip: 1, price: 1, combo: COMBO_BONUS, patience: 1, mood: 0 };
   for (const id of s.upgrades) addFx(st, UP_BY_ID[id]?.fx ?? {});
+  addFx(st, masteryPerks(s.mastery)); // récompenses permanentes des défis de maîtrise terminés
   if (extra) addFx(st, extra);
   // Fenêtres de cuisson qui se resserrent avec les jours (compensées par les améliorations)
   st.burnWindow *= Math.max(0.55, 1 - Math.min(s.day, 30) * 0.012);
@@ -29,7 +32,7 @@ export function computeStats(s: SaveData, assist = false, extra?: Record<string,
   return st;
 }
 
-export const recipeUnlocked = (r: Recipe, s: SaveData) => s.day >= r.unlock && (!r.secret || s.found.includes(r.secret));
+export const recipeUnlocked = (r: Recipe, s: SaveData) => isUnlocked(r, s);
 export const unlockedRecipes = (s: SaveData) => RECIPES.filter((r) => recipeUnlocked(r, s));
 export const unlockedMains = (s: SaveData) => unlockedRecipes(s).filter((r) => MAIN_CATS.includes(r.cat));
 export const unlockedIngredients = (s: SaveData) => INGREDIENTS.filter((i) => s.day >= i.unlock);

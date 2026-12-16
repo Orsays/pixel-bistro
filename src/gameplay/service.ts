@@ -299,7 +299,8 @@ export class Service {
     const perfect = q >= FEEL.micro.perfect.quality && left >= FEEL.micro.perfect.patience;
     this.flow.onPay(left, perfect);
     if (perfect) { h.ds.perfect++; h.ds.streak++; h.ds.bestStreak = Math.max(h.ds.bestStreak, h.ds.streak); } else h.ds.streak = 0;
-    bus.emit("pay", { c, amount: base + tip + bonus, tip, combo, perfect, combos: h.ds.combos, x: c.x, y: c.y + 1.7, z: c.z });
+    // waited : patience consommée ≈ secondes d'attente (la patience baisse de 1/s, 0,7/s avant la prise de commande) ; utilisé par la maîtrise.
+    bus.emit("pay", { c, amount: base + tip + bonus, tip, combo, perfect, combos: h.ds.combos, quality: q, waited: Math.max(0, c.pmax - c.patience), x: c.x, y: c.y + 1.7, z: c.z });
     if (c.named) bus.emit("visitServed", { id: c.named });
     this.depart(c, true);
   }

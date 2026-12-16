@@ -3,7 +3,7 @@ import { useUI, ui } from "./ui/store";
 import { game } from "./gameplay/game";
 import { getSettings } from "./core/settings";
 import { t } from "./ui/i18n";
-import { FirstRun, Cine, DayEnd, Shop, Team, Collection, MapScreen, Journal, Settings, Credits, Finale, Pause, Dialogue } from "./ui/screens";
+import { FirstRun, Cine, DayEnd, Shop, Team, Collection, MapScreen, Journal, MasteryScreen, Settings, Credits, Finale, Pause, Dialogue } from "./ui/screens";
 import { TownHud } from "./ui/town";
 import { Hud } from "./ui/hud";
 import { MainMenu } from "./ui/menu";
@@ -36,7 +36,7 @@ export default function App() {
         <button className="btn primary" onClick={() => location.reload()}>{t("ui.reload")}</button></div></div>}
       {sc === "menu" && <MainMenu />}{sc === "firstrun" && <FirstRun />}{sc === "cine" && <Cine />}
       {sc === "play" && <Hud />}{sc === "dayEnd" && <DayEnd />}{sc === "shop" && <Shop />}{sc === "team" && <Team />}
-      {sc === "collection" && <Collection />}{sc === "map" && <MapScreen />}{sc === "journal" && <Journal />}{sc === "settings" && <Settings />}
+      {sc === "collection" && <Collection />}{sc === "map" && <MapScreen />}{sc === "journal" && <Journal />}{sc === "mastery" && <MasteryScreen />}{sc === "settings" && <Settings />}
       {sc === "credits" && <Credits />}{sc === "recipes" && <RecipeBook />}{sc === "finale" && <Finale />}
       {sc === "town" && <TownHud />}
       {playing && <Pause />}<Dialogue />
