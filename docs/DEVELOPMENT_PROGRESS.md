@@ -48,8 +48,14 @@ npm run check   # typecheck (src + tests + scripts) → vitest → build
 ## Systèmes fonctionnels (hérités, à préserver)
 Déplacement 1re personne, cuisine, service, économie (stocks, fournisseurs, marchandage), employés, ville + 6 boutiques, moteur de dialogues, sauvegarde v6 + migrations, audio, rendu pixel. Détails : `PROJECT_AUDIT.md` §3.
 
+## Parcours navigateur (E2E)
+`npm run e2e` (`scripts/e2e.mjs`) démarre Vite sur un port libre, lance chaque parcours avec `E2E_URL`, puis arrête le serveur. Stable 3 fois sur 3 le 16/12/2026.
+- `tests/e2e/play.mjs` (réparé le 16/12) : premier lancement → menu « tickets » → Nouvelle partie → emplacement → nom → cinématique → burger simple cuisiné (assiette, pain, steak sur la plaque, tomate coupée) → client servi à la fenêtre → paiement. 20 vérifications, code de sortie 1 avec diagnostic et capture `docs/screens/play-echec.png` en cas d'échec. Les postes sont trouvés via `kitchen.byId` (aucune coordonnée en dur).
+- `tests/e2e/mastery.mjs` : maîtrise (12 vérifications).
+- Les autres scripts de `tests/e2e/` (flow, interact, logic, perf, shot, tour) et `audit/*.mjs` n'ont pas été revérifiés ; ils peuvent dépendre de l'ancien menu.
+
 ## Bugs connus (confirmés, non corrigés)
-- `tests/e2e/play.mjs` : sélecteurs de l'ancien menu (`.menucol .btn`), ne démarre plus de partie.
+- Aucun nouveau. Voir les tâches restantes.
 - Choix narratifs décoratifs (jamais relus).
 - Cave visible mais non interactive.
 - Points de `AUDIT_PHASE1.md` à revérifier.

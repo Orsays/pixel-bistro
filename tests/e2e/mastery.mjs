@@ -8,7 +8,7 @@ const logs = [], fails = [];
 const check = (ok, msg) => { console.log((ok ? "OK   " : "FAIL ") + msg); if (!ok) fails.push(msg); };
 p.on("console", (m) => { if (m.type() === "error") logs.push("ERR " + m.text()); });
 p.on("pageerror", (e) => logs.push("PAGEERROR " + e.message));
-await p.goto("http://localhost:5173/");
+await p.goto(process.env.E2E_URL ?? "http://localhost:5173/");
 await p.waitForFunction("window.__ready === true");
 await p.evaluate(() => localStorage.clear());
 await p.reload(); await p.waitForFunction("window.__ready === true");
