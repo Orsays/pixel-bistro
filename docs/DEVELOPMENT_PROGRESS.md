@@ -13,7 +13,7 @@ npm run check   # typecheck (src + tests + scripts) → vitest → build
 |---|---|---|---|
 | 0 — Audit et préparation | ✅ Terminée | 16/12/2026 | `PROJECT_AUDIT.md`, `IMPLEMENTATION_ROADMAP.md` |
 | 0.5 — Sécurisation | ✅ Terminée | 16/12/2026 | git, scripts npm, typecheck étendu |
-| 1 — Nouvelle identité | ⏳ À faire | | 4 bibles + planning 30 jours |
+| 1 — Nouvelle identité | ✅ Documents terminés | 16/12/2026 | `GAME_DESIGN_BIBLE.md`, `STORY_BIBLE.md` (30 jours, 5 révélations, 6 décisions, 3 fins), `CHARACTER_BIBLE.md`, `WORLD_BIBLE.md`. Ancienne bible archivée dans `docs/legacy/`. Rien n'est encore implémenté en jeu. |
 | 2 à 9 | ⏳ À faire | | voir roadmap |
 
 ## Historique git
@@ -39,7 +39,7 @@ Déplacement 1re personne, cuisine, service, économie (stocks, fournisseurs, ma
 - Équilibrage débutant trop dur (jours 2–15).
 
 ## Tâches restantes immédiates
-1. Phase 1 : `GAME_DESIGN_BIBLE.md`, `STORY_BIBLE.md` (remplace l'ancienne), `CHARACTER_BIBLE.md`, `WORLD_BIBLE.md`.
+1. Phase 2, lot 1 : terminer la maîtrise (bugs M1–M11), avec tests, dans `src/gameplay/mastery.ts` et `game.ts`.
 2. Rendre `scripts/balance.ts` exécutable : `vite-node` absent de `node_modules` (le README indique `npx vite-node`). Option : ajouter `tsx` ou `vite-node` en devDependency, puis script `npm run balance`. Le script a été retiré de `package.json` pour ne pas laisser une commande cassée.
 3. Mettre à jour README et QA_REPORT (chiffres obsolètes).
 
@@ -48,3 +48,5 @@ Déplacement 1re personne, cuisine, service, économie (stocks, fournisseurs, ma
 - Nouveaux systèmes en modules purs testables, branchés finement dans `game.ts`.
 - Personnages humains stylisés (le monde contemporain exclut les animaux anthropomorphes) ; le rig existant est réutilisé.
 - Nouvelle campagne = sauvegarde v7 ; les parties v6 sont archivées (`pixelbistro.legacy.slot.N`), jamais effacées.
+- Identité (phase 1) : ville **Vernelle**, restaurant **Le Comptoir des Saules**, ancien propriétaire **Lucien Ferrand** (grand-père, vivant), antagoniste **Adrien Vasseur**, mystère du **Pacte des Saules** (1987). Résumé dans `GAME_DESIGN_BIBLE.md` §12.
+- Le contenu de l'ancien jeu (Marmitonville, animaux) reste dans le code tant que la nouvelle campagne n'est pas branchée : le jeu reste jouable entre-temps.
