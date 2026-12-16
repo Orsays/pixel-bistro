@@ -15,7 +15,8 @@ npm run check   # typecheck (src + tests + scripts) → vitest → build
 | 0.5 — Sécurisation | ✅ Terminée | 16/12/2026 | git, scripts npm, typecheck étendu |
 | 1 — Nouvelle identité | ✅ Documents terminés | 16/12/2026 | `GAME_DESIGN_BIBLE.md`, `STORY_BIBLE.md` (30 jours, 5 révélations, 6 décisions, 3 fins), `CHARACTER_BIBLE.md`, `WORLD_BIBLE.md`. Ancienne bible archivée dans `docs/legacy/`. Rien n'est encore implémenté en jeu. |
 | 2 — lot 1 : maîtrise | ✅ Terminé et testé | 16/12/2026 | M1–M12 corrigés, écran Maîtrise, 21 tests unitaires + E2E navigateur |
-| 2 — lots suivants | ⏳ À faire | | revérification AUDIT_PHASE1, drapeaux, relations, inventaire, quêtes, sauvegarde v7 |
+| 2 — lot 2 : revérification AUDIT_PHASE1 | ✅ Terminé et testé | 16/12/2026 | 12 points déjà corrigés dans le code, désormais vérifiés en jeu (`tests/e2e/world.mjs`, 20 contrôles) ; 1 nouveau bug trouvé et corrigé (note dorée qui volait la visée) |
+| 2 — lots suivants | ⏳ À faire | | drapeaux, relations, inventaire, quêtes, sauvegarde v7 |
 | 3 à 9 | ⏳ À faire | | voir roadmap |
 
 ## Phase 2 / lot 1 — Maîtrise (détail)
@@ -31,7 +32,33 @@ npm run check   # typecheck (src + tests + scripts) → vitest → build
 
 **Tests** : `npm run check` → typecheck 0 erreur, 196/196 tests, build OK. E2E : `node tests/e2e/mastery.mjs` (serveur dev lancé) → 12/12 contrôles OK, aucune erreur console, capture `docs/screens/mastery-ecran.png`.
 
-**Limites connues** : pas d'indicateur de jauge Flow dans le HUD pendant le service (seulement le message d'entrée et le « +2 € Flow ») ; l'attente « < 30 s » est mesurée par la patience consommée (≈ secondes, 0,7/s avant la prise de commande à table). L'écran n'a pas été relu visuellement en dehors de la capture automatique. `tests/e2e/play.mjs` utilise des sélecteurs de l'ancien menu (cassé, non lié à ce lot).
+**Limites connues** : pas d'indicateur de jauge Flow dans le HUD pendant le service (seulement le message d'entrée et le « +2 € Flow ») ; l'attente « < 30 s » est mesurée par la patience consommée (≈ secondes, 0,7/s avant la prise de commande à table). L'écran n'a pas été relu visuellement en dehors de la capture automatique.
+
+## Phase 2 / lot 2 — Revérification de AUDIT_PHASE1 (détail)
+Chaque point a été relu dans le code actuel, puis vérifié **dans le jeu** (vraie boucle `update`, vrais événements clavier) par `tests/e2e/world.mjs`. Les fonctions pures étaient déjà couvertes par `tests/collision.test.ts` (18 tests).
+
+| Point de l'audit | État constaté | Preuve |
+|---|---|---|
+| Escalier inaccessible (écart 0,4 m) | Déjà corrigé (`RAIL_Z0 = -4.2`, entrée de 1,4 m) | E2E : salle → couloir → étage → retour, aussi au sprint à 20 i/s |
+| Étage sans murs (`y1 = 2`) | Déjà corrigé (solides `upW/upE/upN` à hauteur d'étage) | E2E : arrêt contre les murs est/ouest (x = ±2,9) et le banc nord |
+| Poubelle sans solide | Déjà corrigé (solide `trash`) | E2E : joueur repoussé à 0,3 m de la boîte |
+| Mode tactile B ignorant les collisions | Déjà corrigé (`findPath` + `stepMove` communs) | E2E : trajets vers étage / cuisine / « room » sans jamais chevaucher un solide |
+| Nœud « room » sur T2, `this.target` périmé | Déjà corrigés | E2E + revalidation `targetUsable` à chaque image |
+| Interaction à travers les murs | Déjà corrigé (`rayBlocked` + `occluders`) | E2E : évier non visable depuis la salle ; **contre-épreuve** sans murs → visé ; témoin depuis la cuisine |
+| Hitboxes de tables qui se chevauchent | Déjà corrigé (`tableHitBoxes`) | test unitaire |
+| Sortie de boîte toujours vers −x | Déjà corrigé (face la plus proche) | test unitaire |
+| Sprint codé sur `ShiftLeft` | Déjà corrigé (`input.held("sprint")`) | E2E : remappé sur Q → Q sprinte, Maj non |
+| Tab inactif | Déjà corrigé (`toggleTickets`) | E2E : fermé → ouvert → fermé |
+| `try/catch` masquant la boucle | Déjà corrigé (`fail()` : arrêt, sauvegarde sûre, écran d'erreur) | lecture du code |
+| Mission affichée en mode infini (`\|\| true`) | Déjà corrigé ; le mode infini a sa propre mission (objectif et prime croissants, `missionOf(..., extra)`) | lecture du code |
+| Emoji absents de la police | Déjà corrigé : 0 emoji dans `src/` (icônes SVG `icons.tsx`) ; seuls restent ↑ ↓ (U+2191/2193, présents dans Pixelify Sans) et des → dans les commentaires | recherche Unicode sur `src/` + plages de `@fontsource/pixelify-sans` |
+| `L.BLENDER` vs emplacement du mixeur | Déjà corrigé (`L.BLENDER_CUP`) | lecture du code |
+
+**Nouveau bug trouvé et corrigé** (révélé par la contre-épreuve d'occlusion) : dans `pickAt` (`game.ts`), n'importe quelle note dorée touchée par le rayon était prioritaire, même 1,9 m derrière un poste → viser l'évier et appuyer sur E pouvait ramasser une note au sol derrière lui. Désormais une note n'est prioritaire que si elle est dans la hitbox de l'objet touché en premier (posée sur l'îlot, une table, le passe-plat) ou à moins de 0,35 m derrière. Vérifié dans les deux sens (note derrière l'évier ignorée ; note posée sur l'îlot prioritaire).
+
+**Erreurs de test corrigées en cours de route** (pas des bugs du jeu) : la première version du contrôle « mur est de l'étage » passait pour une mauvaise raison (le joueur butait sur la table U2, pas sur le mur) ; le départ a été déplacé et le contrôle exige maintenant x ∈ [2,8 ; 2,95].
+
+**Scripts remplacés** : `audit/collide.mjs` et `audit/stairs2.mjs` (positions affichées sans verdict, `@sparticuz/chromium` Linux uniquement) sont couverts par `tests/e2e/world.mjs` ; conservés pour l'historique.
 
 ## Historique git
 - `f4be73e` — Référence : état du projet avant la refonte (audit phase 0 inclus).
@@ -52,17 +79,17 @@ Déplacement 1re personne, cuisine, service, économie (stocks, fournisseurs, ma
 `npm run e2e` (`scripts/e2e.mjs`) démarre Vite sur un port libre, lance chaque parcours avec `E2E_URL`, puis arrête le serveur. Stable 3 fois sur 3 le 16/12/2026.
 - `tests/e2e/play.mjs` (réparé le 16/12) : premier lancement → menu « tickets » → Nouvelle partie → emplacement → nom → cinématique → burger simple cuisiné (assiette, pain, steak sur la plaque, tomate coupée) → client servi à la fenêtre → paiement. 20 vérifications, code de sortie 1 avec diagnostic et capture `docs/screens/play-echec.png` en cas d'échec. Les postes sont trouvés via `kitchen.byId` (aucune coordonnée en dur).
 - `tests/e2e/mastery.mjs` : maîtrise (12 vérifications).
+- `tests/e2e/world.mjs` : collisions, escalier, étage, occlusion (avec contre-épreuve), priorité des notes, Tab, sprint remappable, mode tactile B (20 vérifications).
 - Les autres scripts de `tests/e2e/` (flow, interact, logic, perf, shot, tour) et `audit/*.mjs` n'ont pas été revérifiés ; ils peuvent dépendre de l'ancien menu.
 
 ## Bugs connus (confirmés, non corrigés)
 - Aucun nouveau. Voir les tâches restantes.
 - Choix narratifs décoratifs (jamais relus).
 - Cave visible mais non interactive.
-- Points de `AUDIT_PHASE1.md` à revérifier.
 - Équilibrage débutant trop dur (jours 2–15).
 
 ## Tâches restantes immédiates
-1. Phase 2, lot 2 : revérifier un par un les points de `AUDIT_PHASE1.md` (escalier, étage, poubelle, tactile B, interaction à travers les murs, sprint, try/catch de la boucle, Tab) et corriger ceux qui sont confirmés.
+1. Phase 2, lot 3 : drapeaux et conséquences (`src/systems/flags.ts`) — rendre les choix narratifs effectifs (aujourd'hui `save.choices` n'est jamais relu).
 2. Rendre `scripts/balance.ts` exécutable : `vite-node` absent de `node_modules` (le README indique `npx vite-node`). Option : ajouter `tsx` ou `vite-node` en devDependency, puis script `npm run balance`. Le script a été retiré de `package.json` pour ne pas laisser une commande cassée.
 3. Mettre à jour README et QA_REPORT (chiffres obsolètes).
 

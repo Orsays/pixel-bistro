@@ -824,7 +824,13 @@ export class Game {
     const e = 0.02, inside = (m: THREE.Object3D) => Math.abs(o.x - m.position.x) <= m.scale.x / 2 + e && Math.abs(o.y - m.position.y) <= m.scale.y / 2 + e && Math.abs(o.z - m.position.z) <= m.scale.z / 2 + e;
     const hits = this.raycaster.intersectObjects(this.kitchen.targets, false).filter((h) => !inside(h.object) && !L.rayBlocked(o, d, h.distance, this.occ));
     if (!hits.length) return null;
-    const hit = hits.find((h) => (h.object.userData.target as Target).st.kind === "collect") ?? hits[0];
+    // Note dorée prioritaire seulement si elle est posée SUR / DANS l'objet touché en premier (îlot, table, passe-plat)
+    // ou juste derrière (≤ 0,35 m). Avant : n'importe quelle note sur le rayon gagnait, même 2 m derrière un poste
+    // (E sur l'évier ramassait une note au sol derrière lui).
+    const first = hits[0];
+    const isNote = (h: THREE.Intersection) => (h.object.userData.target as Target).st.kind === "collect";
+    const note = isNote(first) ? first : hits.find((h) => isNote(h) && (h.distance - first.distance <= 0.35 || new THREE.Box3().setFromObject(first.object).expandByScalar(0.05).containsPoint(h.point)));
+    const hit = note ?? first;
     const tg = hit.object.userData.target as Target;
     return ndc || this.inReach(tg) ? tg : null;
   }

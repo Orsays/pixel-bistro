@@ -1,5 +1,7 @@
 # Pixel Bistro — Audit Phase 1 (aucune modification du code source)
 
+> **État au 16/12/2026 (phase 2, lot 2)** : tous les points « Collisions / interactions », « HUD » et « Autres constats » ci-dessous sont **corrigés** dans le code actuel et vérifiés en jeu par `tests/e2e/world.mjs` (+ `tests/collision.test.ts`). Tableau point par point : `docs/DEVELOPMENT_PROGRESS.md`, section « Phase 2 / lot 2 ». Le texte ci-dessous est conservé tel quel comme historique.
+
 Ce fichier sert de passation à une IA/un développeur qui continue le travail. Le code du projet est **strictement celui de l'archive d'origine** ; seuls `AUDIT_PHASE1.md` et le dossier `audit/` ont été ajoutés.
 
 ## Consignes du projet (à respecter)
