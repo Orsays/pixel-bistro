@@ -8,6 +8,7 @@ import { EVENT_DEFS } from "../data/events";
 import { NAMED } from "../data/customers";
 import { visitsOfDay, ACT_ENDS, COLLECTIBLES } from "../data/story";
 import { upgradeState } from "./progression";
+import { docsFound } from "../systems/inventory";
 
 // ------------------------------------------------------------------ records
 export interface Records { earned: number; served: number; perfect: number; streak: number; tips: number }
@@ -84,7 +85,7 @@ export function wishesFor(s: SaveData, endless = false): Line[] {
     }
   }
   // Lointain : les notes dorées de la collection.
-  const found = s.found.length, all = COLLECTIBLES.length;
+  const found = docsFound(s.inventory).length, all = COLLECTIBLES.length;
   if (found < all) out.push({ icon: "letter", key: "recap.wNotes", n: found, progress: found / all });
   return out;
 }

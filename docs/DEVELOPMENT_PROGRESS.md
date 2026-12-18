@@ -18,7 +18,9 @@ npm run check   # typecheck (src + tests + scripts) → vitest → build
 | 2 — lot 2 : revérification AUDIT_PHASE1 | ✅ Terminé et testé | 16/12/2026 | 12 points déjà corrigés dans le code, désormais vérifiés en jeu (`tests/e2e/world.mjs`, 20 contrôles) ; 1 nouveau bug trouvé et corrigé (note dorée qui volait la visée) |
 | 2 — lot 3 : drapeaux et conséquences | ✅ Terminé et testé | 16/12/2026 | `src/systems/flags.ts`, `src/data/consequences.ts` ; les 7 choix actuels ont des effets distincts et sont relus par la visite suivante ; 16 tests unitaires + E2E `story` (12 contrôles) |
 | 2 — lot 4 : relations | ✅ Terminé et testé | 16/12/2026 | `src/systems/relations.ts` (5 paliers de la bible) ; commerçants et visiteurs récurrents dans un état unique `save.relations` ; condition et effet `rel` dans `flags.ts` ; 15 tests unitaires + E2E `relations` (15 contrôles) |
-| 2 — lots suivants | ⏳ À faire | | inventaire / collections, quêtes, sauvegarde v7 |
+| 2 — lot 5 : inventaire et collections | ✅ Terminé et testé | 18/12/2026 | `src/systems/inventory.ts`, `src/data/items.ts` ; remplace `save.found` (migré) ; 6 collections avec récompense unique ; 9 tests unitaires |
+| 2 — lot 6 : quêtes | ✅ Terminé et testé | 18/12/2026 | `src/systems/quests.ts`, `src/data/quests.ts` ; 8 quêtes terminables (campagne simulée), carnet dans le Journal ; 7 tests unitaires + E2E `quests` (25 contrôles) |
+| 2 — lots suivants | ⏳ À faire | | sauvegarde v7 + archive, cave interactive |
 | 3 à 9 | ⏳ À faire | | voir roadmap |
 
 ## Phase 2 / lot 1 — Maîtrise (détail)
@@ -59,6 +61,15 @@ Chaque point a été relu dans le code actuel, puis vérifié **dans le jeu** (v
 **Nouveau bug trouvé et corrigé** (révélé par la contre-épreuve d'occlusion) : dans `pickAt` (`game.ts`), n'importe quelle note dorée touchée par le rayon était prioritaire, même 1,9 m derrière un poste → viser l'évier et appuyer sur E pouvait ramasser une note au sol derrière lui. Désormais une note n'est prioritaire que si elle est dans la hitbox de l'objet touché en premier (posée sur l'îlot, une table, le passe-plat) ou à moins de 0,35 m derrière. Vérifié dans les deux sens (note derrière l'évier ignorée ; note posée sur l'îlot prioritaire).
 
 **Erreurs de test corrigées en cours de route** (pas des bugs du jeu) : la première version du contrôle « mur est de l'étage » passait pour une mauvaise raison (le joueur butait sur la table U2, pas sur le mur) ; le départ a été déplacé et le contrôle exige maintenant x ∈ [2,8 ; 2,95].
+
+## Phase 2 / lots 5 et 6 — Inventaire, collections, quêtes (détail, 18/12/2026)
+**Inventaire** (`src/systems/inventory.ts`, module pur) : quantités bornées par `max` du catalogue (`src/data/items.ts` : 40 documents = notes dorées, 6 souvenirs), ordre d'acquisition, nouveautés (`unseen`, effacées en quittant l'écran Collection), journal plafonné à 200. `docsFound()` remplace `save.found` partout (cuisine, livre de recettes, bilan, écran final). Migration : `found` → documents, champ supprimé de la sauvegarde ; aucune hausse de version.
+**Collections** : lettres, pages, photos, clés, plans, souvenirs ; récompense versée une seule fois (drapeau `collection.<id>`), annoncée au ramassage. Échec doux : documents conservés (`keepDocuments`), collections et quêtes d'objets recalculées sur l'état restauré → la récompense n'est ni perdue ni doublée.
+**Quêtes** (`src/systems/quests.ts`, module pur) : étapes séquentielles, objectifs `event` (avec filtre `match` et `distinct`), `cond` (drapeaux/décisions/relations), `items` ; récompenses `Effect[]` + objets ; drapeau `quest.<id>` = `active` / `done` relisible par dialogues et fins. Événements branchés : plat livré (`deliver`), commande payée (`pay`, parfaite ou non), visite servie, bavardage et achat en ville. Démarrage au début de chaque service (avant l'instantané).
+**Contenu** (`src/data/quests.ts`) : 5 quêtes personnelles (plat préféré + servir le personnage, puis palier Connaissance → souvenir), *Les lettres d'Odette*, *Un visage familier* (2 commerçants, puis Habitué), *Des mains sûres* (5 puis 10 commandes parfaites). Drapeau `met.<perso>` posé à la première visite servie (et migré depuis `seen`).
+**Interface** : Journal = section Quêtes (étape, texte, progression chiffrée, quêtes finies) + journées ; Collection = documents + collections + souvenirs.
+**Bugs trouvés pendant le lot** : (1) l'événement qui démarre une quête n'était pas compté (1re visite de Renard) → `notifyQuests` démarre avant de compter, test ajouté ; (2) en ville et en service, l'annonce de quête écrasait l'annonce de palier (bandeau unique) → messages regroupés. Les deux ont été trouvés par les e2e `quests` et `relations`.
+**Limites** : pas d'écran « inventaire » séparé (la Collection en tient lieu tant qu'il n'y a que documents et souvenirs) ; pas de suivi de quête dans le HUD ; la progression d'une journée ratée est annulée avec le reste (règle de l'échec doux) ; contenu limité à l'histoire actuelle (les quêtes de la nouvelle histoire viendront avec ses personnages).
 
 ## Phase 2 / lot 4 — Relations (détail)
 **Problème de départ** : trois systèmes séparés (points de boutique `eco.rel` avec seuils 3 et 8 nommés « Habitué » / « Ami », en contradiction avec la bible où Habitué = 35/100 et Ami = 60/100 ; `bond` des employés ; aucun lien entre visiteurs et relations).
@@ -122,6 +133,7 @@ Déplacement 1re personne, cuisine, service, économie (stocks, fournisseurs, ma
 - `tests/e2e/mastery.mjs` : maîtrise (12 vérifications).
 - `tests/e2e/story.mjs` : choix de dialogue cliqué → décision, effet annoncé, pas de double récompense, sauvegarde (en service / après journée validée), réplique suivante (12 vérifications, capture `docs/screens/story-consequence.png`).
 - `tests/e2e/relations.mjs` : palier affiché dans le vrai dialogue de boutique, bavardage et annonce de palier, remise, visiteurs récurrents, persistance (15 vérifications).
+- `tests/e2e/quests.mjs` : départ des quêtes, visite et plats via le bus, récompense et souvenir, note dorée → inventaire → étape, Journal et Collection, échec doux, bavardage en ville, persistance (25 vérifications).
 - `tests/e2e/world.mjs` : collisions, escalier, étage, occlusion (avec contre-épreuve), priorité des notes, Tab, sprint remappable, mode tactile B (20 vérifications).
 - Les autres scripts de `tests/e2e/` (flow, interact, logic, perf, shot, tour) et `audit/*.mjs` n'ont pas été revérifiés ; ils peuvent dépendre de l'ancien menu.
 
@@ -131,7 +143,7 @@ Déplacement 1re personne, cuisine, service, économie (stocks, fournisseurs, ma
 - Équilibrage débutant trop dur (jours 2–15).
 
 ## Tâches restantes immédiates
-1. Phase 2, lot 5 : inventaire et collections (`src/systems/inventory.ts`), préalable à la cave et aux quêtes.
+1. Phase 2, suite : sauvegarde v7 + archive `pixelbistro.legacy.slot.N`, puis cave interactive (ingrédients rares dans l'inventaire).
 2. Rendre `scripts/balance.ts` exécutable : `vite-node` absent de `node_modules` (le README indique `npx vite-node`). Option : ajouter `tsx` ou `vite-node` en devDependency, puis script `npm run balance`. Le script a été retiré de `package.json` pour ne pas laisser une commande cassée.
 3. Mettre à jour README et QA_REPORT (chiffres obsolètes).
 

@@ -21,7 +21,7 @@ const res = await p.evaluate(async () => {
   }
   // dialogue de visite avec choix
   G.showDayCine(); G.startService(); G.onVisit("renard3"); out.dialog = !!st.get().dialog; G.closeDialog("a", "renard3");
-  out.found = G.save.found.length; out.completed = G.save.completed; out.endless = G.save.endless.unlocked; out.day = G.save.day;
+  out.found = G.docsFound().length; out.completed = G.save.completed; out.endless = G.save.endless.unlocked; out.day = G.save.day;
   return out;
 });
 console.log(JSON.stringify(res)); console.log(logs.slice(0, 10).join("\n") || "no console errors"); await b.close();

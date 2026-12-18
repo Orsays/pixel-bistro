@@ -4,6 +4,7 @@
 import { RECIPES, COMBO_BONUS, MAIN_CATS, type Recipe, type Cat } from "../data/recipes";
 import { ING_BY_ID, COOK_RULES, CHOP_CLICKS, type CookStation } from "../data/ingredients";
 import { COLLECTIBLES } from "../data/story";
+import { docItem } from "../data/items";
 import { isChallengeDone, type ChallengeType } from "./mastery";
 
 export const BOOK_CATS: Cat[] = ["burger", "hotdog", "taco", "salad", "side", "drink", "dessert"];
@@ -97,11 +98,12 @@ export function tipOf(r: Recipe): BookLine {
   return { icon: "gift", key: "book.tip.side", vars: { p: Math.round(COMBO_BONUS * 100) } };
 }
 
-type UnlockCtx = { day: number; found: string[]; mastery?: unknown };
+/** `inventory` (lot 5) : une recette secrète se débloque quand son document (`doc_<note>`) est dans l'inventaire. */
+type UnlockCtx = { day: number; inventory: { items: Record<string, number> }; mastery?: unknown };
 const masteryDone = (s: UnlockCtx, id: string) => isChallengeDone(s.mastery as any, id as ChallengeType);
 /** Débloquée pour cette partie ? Source unique : progression.recipeUnlocked délègue à cette fonction. */
 export const isUnlocked = (r: Recipe, s: UnlockCtx) =>
-  s.day >= r.unlock && (!r.secret || s.found.includes(r.secret)) && (!r.mastery || masteryDone(s, r.mastery));
+  s.day >= r.unlock && (!r.secret || (s.inventory.items[docItem(r.secret)] ?? 0) > 0) && (!r.mastery || masteryDone(s, r.mastery));
 /** Indice de déblocage d'une recette verrouillée. */
 export function unlockHint(r: Recipe, s: UnlockCtx): BookLine {
   if (s.day < r.unlock) return { icon: "clock", key: "book.lock.day", vars: { n: r.unlock } };

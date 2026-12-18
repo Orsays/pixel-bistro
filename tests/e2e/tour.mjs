@@ -19,7 +19,7 @@ await p.evaluate(() => {
   s.upgrades = ["grill2", "fryer2", "timer", "knife", "hands2", "speed1", "grill4", "kitchenxl", "tables_a", "comfort", "tables_b", "terrace", "tables_c", "upstairs", "roof", "sauces", "combo", "plants", "frames", "garland", "rug", "jukebox", "training"];
   const orders = { mirabelle: "dining", gaston: "both", cannelle: "both", pepin: "dishes", bouchon: "both" };
   for (const id of Object.keys(orders)) s.emp[id] = { hired: true, level: 1, mood: 0.8, order: orders[id], bond: 1.5 };
-  s.found = ["c01", "c02", "c03", "c09"];
+  s.inventory = { items: { doc_c01: 1, doc_c02: 1, doc_c03: 1, doc_c09: 1 }, order: ["doc_c01", "doc_c02", "doc_c03", "doc_c09"], unseen: [], log: [] };
   G.loadSave(s, 1); G.showDayCine();
   window.sim = (n) => { for (let i = 0; i < n * 20; i++) G.update(0.05); };
   window.cam = (x, y, z, yaw, pitch) => { G.p.x = x; G.p.y = y; G.p.z = z; G.p.yaw = yaw; G.p.pitch = pitch; G.update(0.016); };

@@ -8,6 +8,10 @@ import { BRANCHES, UPGRADES } from "../data/upgrades";
 import { buyUpgrade, upgradeState, upgradeEmployee, empHired } from "../gameplay/progression";
 import { EMPLOYEES } from "../data/employees";
 import { COLLECTIBLES, VISITS, lanternsLit, keyLanternsLit } from "../data/story";
+import { docsFound, markSeen, hasItem, collectionProgress } from "../systems/inventory";
+import { DOC_ICON, docItem, COLLECTIONS, KEEPSAKE_CHARS, keepsakeItem } from "../data/items";
+import { activeQuests, doneQuests, goalValue } from "../systems/quests";
+import { QUESTS } from "../data/quests";
 import { actOf } from "../data/days";
 import { deserializeMastery, CHALLENGE_IDS, FLOW_TIP_BONUS } from "../gameplay/mastery";
 import { NAMED } from "../data/customers";
@@ -280,13 +284,20 @@ export function Team() {
 // ---------------------------------------------------------------- Collection / carte / journal
 export function Collection() {
   const [sel, setSel] = useState<string | null>(null);
-  const found = (() => { const g = game.save; return g?.found ?? []; })();
+  const s = game.save, inv = s.inventory;
+  const found = docsFound(inv), fresh = new Set(inv.unseen);
   const c = sel ? COLLECTIBLES.find((x) => x.id === sel) : null;
+  useEffect(() => () => markSeen(game.save.inventory), []); // nouveautés « vues » en quittant l'écran
   return (
     <Panel title={t("ui.collection")} wide>
       <p>{t("ui.found", { a: found.length, b: COLLECTIBLES.length })}</p>
-      <div className="grid40">{COLLECTIBLES.map((x) => <button key={x.id} className={"cell " + (found.includes(x.id) ? "on" : "")} onClick={() => found.includes(x.id) && setSel(x.id)}>{found.includes(x.id) ? <Icon name={({ letter: "letter", page: "book", photo: "frame", key: "key", plan: "map" } as Record<string, string>)[x.kind]} label={t(`collect.kind.${x.kind}`)} /> : "?"}</button>)}</div>
+      <div className="grid40">{COLLECTIBLES.map((x) => <button key={x.id} className={"cell " + (found.includes(x.id) ? "on" : "") + (fresh.has(docItem(x.id)) ? " new" : "")} onClick={() => found.includes(x.id) && setSel(x.id)}>{found.includes(x.id) ? <Icon name={DOC_ICON[x.kind]} label={t(`collect.kind.${x.kind}`)} /> : "?"}</button>)}</div>
       {c && <div className="reading"><b>{t(`collect.kind.${c.kind}`)}</b><p>{t(`collect.${c.id}`)}</p></div>}
+      <h3>{t("inv.collections")}</h3>
+      <div className="collections">{COLLECTIONS.map((col) => { const p = collectionProgress(inv, col, s.flags); const money = col.reward.find((e) => e.type === "money"); return (
+        <p key={col.id} data-col={col.id} className={"colrow" + (p.done ? " done" : "")}><Icon name={col.icon} /> {t(`inv.col.${col.id}`)} — {p.have}/{p.total} · {p.claimed ? <b>{t("inv.claimed")}</b> : t("inv.reward", { n: money && "n" in money ? money.n : 0 })}</p>); })}</div>
+      <h3>{t("inv.keepsakes")}</h3>
+      <div className="row">{KEEPSAKE_CHARS.map((ch) => <span key={ch} data-keepsake={ch} className={"cell " + (hasItem(inv, keepsakeItem(ch)) ? "on" : "")}>{hasItem(inv, keepsakeItem(ch)) ? <Icon name="gift" label={t(`inv.keep.${ch}`)} /> : "?"}</span>)}</div>
       <Btn onClick={() => ui.set({ screen: game.phase === "idle" && ui.get().dayEnd == null && !game.save.seen.length ? "menu" : game.save.seen.length ? backFromCollection() : "menu" })}>{t("ui.back")}</Btn>
     </Panel>
   );
@@ -307,8 +318,17 @@ export function MapScreen() {
 }
 export function Journal() {
   const s = game.save; const days = Array.from({ length: Math.min(30, s.completed) }, (_, i) => i + 1);
+  const active = activeQuests(s.quests, QUESTS), done = doneQuests(s.quests, QUESTS);
   return (
     <Panel title={t("ui.journalTitle")} wide>
+      <h3>{t("quest.title")}</h3>
+      {!active.length && !done.length && <p>{t("quest.none")}</p>}
+      <div className="quests">{active.map((def) => { const p = s.quests.q[def.id], step = def.steps[p.step]; return (
+          <div key={def.id} className="entry quest" data-quest={def.id}><b>{t(`quest.${def.id}.name`)}</b> <span>{t("quest.stepN", { a: p.step + 1, b: def.steps.length })}</span>
+     <p>{t(`quest.${def.id}.${step.id}`)}</p>
+          <p className="prog">{step.goals.map((g, i) => { const v = goalValue(g, p, i, s); return `${v.have}/${v.need}`; }).join(" · ")}</p></div>); })}
+        {done.map((def) => <p key={def.id} className="quest done" data-quest={def.id}><Icon name="check" /> {t(`quest.${def.id}.name`)}</p>)}</div>
+      <h3>{t("quest.days")}</h3>
       <div className="journal">{days.map((d) => <div key={d} className="entry"><b>{t("ui.dayN", { n: d })} — {t(`story.d${d}.t`)}</b> <Stars n={s.stars[String(d)] ?? 0} /><p>{t(`story.d${d}.p`)}</p>
         {VISITS.filter((v) => v.day === d && s.seen.includes("v:" + v.id)).map((v) => <p key={v.id} className="quote">« {t("visit." + v.id)} » — {t("char." + v.char)}</p>)}</div>)}</div>
       <Btn onClick={() => ui.set({ screen: "shop" })}>{t("ui.back")}</Btn>
@@ -415,7 +435,7 @@ export function Credits() {
 }
 
 export function Finale() {
-  const s = game.save; const pct = Math.round((s.found.length / COLLECTIBLES.length) * 100);
+  const s = game.save; const pct = Math.round((docsFound(s.inventory).length / COLLECTIBLES.length) * 100);
   const bond = Math.round((Object.values(s.emp).reduce((a, e) => a + Math.min(1, e.bond / 5), 0) / 5) * 100);
   return (
     <Panel title={t("ui.finale")}>

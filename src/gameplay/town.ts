@@ -197,12 +197,15 @@ export class TownController {
       case "flag": eco.flags[a.key] = a.value ?? 1; return { kind: "flag" };
       case "chat": {
         const k = topicKey(id, a.topic); eco.flags[k] = (eco.flags[k] ?? 0) + 1;
-        const r = chat(eco, s.relations, id, this.day), gained = r.gained > 0;
+        const r = chat(eco, s.relations, id, this.day), gained = r.gained > 0, msgs: string[] = [];
         if (gained) {
           this.happyT = 1.6; audio.sfx("happy");
           const n = SHOP_BY_ID[id].vendor.name;
-          this.notify(r.tierUp ? t("city.tierUp", { n, r: t(`city.rel.${r.to}`) }) : t("city.gained", { n }));
+          msgs.push(r.tierUp ? t("city.tierUp", { n, r: t(`city.rel.${r.to}`) }) : t("city.gained", { n }));
         }
+        // Quêtes (lot 6) : annonces ajoutées au même bandeau (avant : elles écrasaient l'annonce de palier).
+        this.g.questEvent({ type: "chat", shop: id }, (m) => msgs.push(m));
+        if (msgs.length) this.notify(msgs.join(" · "));
         this.g.persist();
         return { kind: "chat", topic: a.topic, gained };
       }
@@ -237,7 +240,9 @@ export class TownController {
     if (!q) { audio.sfx("worry"); return false; }
     this.bought.push(itemId); this.happyT = 1.4;
     audio.sfx("coin", { n: 3 });
-    this.notify(t("store.bought", { n: this.itemName(itemId) }));
+    const msgs = [t("store.bought", { n: this.itemName(itemId) })];
+    this.g.questEvent({ type: "buy", shop: this.shop, item: itemId }, (m) => msgs.push(m)); // quêtes (lot 6), même bandeau
+    this.notify(msgs.join(" · "));
     this.interior?.setTags(this.quotes());
     this.g.persist();
     ui.set({}); this.pushDialog();

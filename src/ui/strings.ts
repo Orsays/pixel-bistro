@@ -806,6 +806,35 @@ const TOWN: Row[] = [
 
 // ---- Soirée en ville, boutiques, catalogue (lot F, refonte) ----
 // Les répliques des vendeurs sont dans data/shopDialogues.ts (FR/EN intégrés) ; ici : l'interface.
+// Inventaire, collections et quêtes (phase 2 / lots 5–6).
+const QUEST: Row[] = [
+  ...ns("inv", [
+    ["collections", "Collections", "Collections"], ["keepsakes", "Souvenirs", "Keepsakes"],
+    ["claimed", "Récompense reçue", "Reward received"], ["reward", "Récompense : {n} €", "Reward: {n} €"],
+    ["colDone", "Collection complète : {n} !", "Collection complete: {n}!"],
+  ]),
+  ...ns("inv.col", [["letters", "Lettres d'Odette", "Odette's letters"], ["pages", "Pages du Grand Livre", "Pages of the Great Book"], ["photos", "Vieilles photos", "Old photos"],
+    ["keys", "Clés", "Keys"], ["plans", "Plans", "Plans"], ["keepsakes", "Souvenirs des amis", "Friends' keepsakes"]]),
+  ...ns("inv.keep", [["renard", "Le briquet de Renard", "Renard's lighter"], ["canard", "La casquette de Canard", "Canard's cap"], ["lapine", "Le ruban de Madame Lapine", "Madame Lapine's ribbon"],
+    ["ours", "La cuillère de Tonton Ours", "Uncle Bear's spoon"], ["grenouille", "Le dessin de Petite Grenouille", "Little Frog's drawing"], ["odette", "Le médaillon d'Odette", "Odette's locket"]]),
+  ...ns("inv.item", [["keepsake_renard", "Le briquet de Renard", "Renard's lighter"], ["keepsake_canard", "La casquette de Canard", "Canard's cap"], ["keepsake_lapine", "Le ruban de Madame Lapine", "Madame Lapine's ribbon"],
+    ["keepsake_ours", "La cuillère de Tonton Ours", "Uncle Bear's spoon"], ["keepsake_grenouille", "Le dessin de Petite Grenouille", "Little Frog's drawing"], ["keepsake_odette", "Le médaillon d'Odette", "Odette's locket"]]),
+  ...ns("quest", [
+    ["title", "Quêtes", "Quests"], ["none", "Aucune quête pour l'instant : sers tes premiers clients !", "No quests yet: serve your first customers!"],
+    ["days", "Journées", "Days"], ["stepN", "Étape {a}/{b}", "Step {a}/{b}"],
+    ["started", "Nouvelle quête : {n}", "New quest: {n}"], ["stepDone", "Étape franchie : {n}", "Step complete: {n}"],
+    ["done", "Quête terminée : {n} !", "Quest complete: {n}!"], ["gotItem", "Reçu : {n}", "Received: {n}"],
+  ]),
+  ...ns("quest.fav_renard", [["name", "Le burger de Renard", "Renard's burger"], ["taste", "Sers 8 burgers, et sers Renard Roux lors d'une de ses visites.", "Serve 8 burgers, and serve Renard Roux during one of his visits."], ["trust", "Gagne sa confiance : deviens une Connaissance de Renard Roux.", "Earn his trust: become an Acquaintance of Renard Roux."]]),
+  ...ns("quest.fav_canard", [["name", "Le hot-dog de Canard", "Canard's hot dog"], ["taste", "Sers 6 hot-dogs, et sers Canard lors d'une de ses visites.", "Serve 6 hot dogs, and serve Canard during one of his visits."], ["trust", "Gagne sa confiance : deviens une Connaissance de Canard.", "Earn his trust: become an Acquaintance of Canard."]]),
+  ...ns("quest.fav_lapine", [["name", "La salade de Madame Lapine", "Madame Lapine's salad"], ["taste", "Sers 6 salades, et sers Madame Lapine lors d'une de ses visites.", "Serve 6 salads, and serve Madame Lapine during one of her visits."], ["trust", "Gagne sa confiance : deviens une Connaissance de Madame Lapine.", "Earn her trust: become an Acquaintance of Madame Lapine."]]),
+  ...ns("quest.fav_ours", [["name", "Les tacos de Tonton Ours", "Uncle Bear's tacos"], ["taste", "Sers 6 tacos, et sers Tonton Ours lors d'une de ses visites.", "Serve 6 tacos, and serve Uncle Bear during one of his visits."], ["trust", "Gagne sa confiance : deviens une Connaissance de Tonton Ours.", "Earn his trust: become an Acquaintance of Uncle Bear."]]),
+  ...ns("quest.fav_grenouille", [["name", "Le dessert de Petite Grenouille", "Little Frog's dessert"], ["taste", "Sers 6 desserts, et sers Petite Grenouille lors d'une de ses visites.", "Serve 6 desserts, and serve Little Frog during one of her visits."], ["trust", "Gagne sa confiance : deviens une Connaissance de Petite Grenouille.", "Earn her trust: become an Acquaintance of Little Frog."]]),
+  ...ns("quest.odette_letters", [["name", "Les lettres d'Odette", "Odette's letters"], ["first", "Retrouve 3 lettres d'Odette (notes dorées).", "Find 3 of Odette's letters (golden notes)."], ["more", "Retrouve 8 lettres d'Odette.", "Find 8 of Odette's letters."]]),
+  ...ns("quest.familiar_face", [["name", "Un visage familier", "A familiar face"], ["hello", "Bavarde avec deux commerçants différents, le soir en ville.", "Chat with two different shopkeepers in town at night."], ["regular", "Deviens Habitué d'un commerçant.", "Become a Regular of one shopkeeper."]]),
+  ...ns("quest.steady_hands", [["name", "Des mains sûres", "Steady hands"], ["five", "Réussis 5 commandes parfaites.", "Complete 5 perfect orders."], ["ten", "Réussis encore 10 commandes parfaites.", "Complete 10 more perfect orders."]]),
+];
+
 const CITY: Row[] = [
   ...ns("city", [
     ["title", "Soirée en ville", "Evening in town"], ["eve", "Veille du jour {n}", "Eve of day {n}"],
@@ -852,6 +881,6 @@ const CITY: Row[] = [
 
 // ROWS : l'ancien texte des boutiques (« town.* », « shop.* ») est remplacé par CITY ; le reste de TOWN (maîtrise) est conservé.
 export const ROWS: Row[] = [...UI, ...MSG, ...RECAP, ...BOOK, ...RECIPES, ...ING, ...EMP, ...TRAIT_ORDER, ...UP, ...EVT, ...TUT, ...FACT, ...ADV, ...DAYS, ...VIS, ...COL,
-  ...TOWN.filter(([k]) => !/^(town|shop)\./.test(k) && k !== "ui.dialogHint"), ...CITY];
+  ...TOWN.filter(([k]) => !/^(town|shop)\./.test(k) && k !== "ui.dialogHint"), ...CITY, ...QUEST];
 export const FR: Record<string, string> = Object.fromEntries(ROWS.map(([k, f]) => [k, f]));
 export const EN: Record<string, string> = Object.fromEntries(ROWS.map(([k, , e]) => [k, e]));

@@ -21,7 +21,7 @@ describe("livre : contenu dérivé des données", () => {
     for (const r of RECIPES) {
       const steps = stepsOf(r);
       expect(steps.length, r.id).toBeGreaterThan(1);
-      for (const l of [...steps, tipOf(r), unlockHint(r, { day: 1, found: [] }), unlockHint(r, { day: 30, found: [] })]) expect(ok(l), `${r.id} : ${l.key} ${JSON.stringify(l.vars)}`).toBe(true);
+      for (const l of [...steps, tipOf(r), unlockHint(r, { day: 1, inventory: { items: {} } }), unlockHint(r, { day: 30, inventory: { items: {} } })]) expect(ok(l), `${r.id} : ${l.key} ${JSON.stringify(l.vars)}`).toBe(true);
       for (const i of ingredientsOf(r)) { expect(has("ing." + i.id), `${r.id} : ing.${i.id}`).toBe(true); expect(hasIcon(i.icon), i.icon).toBe(true); }
       expect([1, 2, 3]).toContain(difficultyOf(r));
       expect(steps.at(-1)!.key).toBe("book.step.serve");
@@ -63,8 +63,8 @@ describe("livre : verrouillage", () => {
     }
   });
   it("indice : jour de déblocage, ou note dorée pour une recette secrète déjà « datée »", () => {
-    expect(unlockHint(RECIPE_BY_ID.burger_double, { day: 2, found: [] })).toMatchObject({ key: "book.lock.day", vars: { n: 5 } });
-    expect(unlockHint(RECIPE_BY_ID.burger_odette, { day: 27, found: [] }).key).toBe("book.lock.secret");
+    expect(unlockHint(RECIPE_BY_ID.burger_double, { day: 2, inventory: { items: {} } })).toMatchObject({ key: "book.lock.day", vars: { n: 5 } });
+    expect(unlockHint(RECIPE_BY_ID.burger_odette, { day: 27, inventory: { items: {} } }).key).toBe("book.lock.secret");
   });
 });
 
@@ -93,7 +93,7 @@ describe("livre : statistiques, épingles, sauvegarde", () => {
     expect(SAVE_VERSION).toBe(6);
     const v2: any = { ...newSave("Ancienne"), v: 2, day: 9, money: 321, found: ["c01"] }; delete v2.cookbook;
     const s = migrate(v2)!;
-    expect(s.v).toBe(6); expect(s.cookbook).toEqual(newCookbook()); expect([s.day, s.money, s.playerName, s.found]).toEqual([9, 321, "Ancienne", ["c01"]]);
+    expect(s.v).toBe(6); expect(s.cookbook).toEqual(newCookbook()); expect([s.day, s.money, s.playerName, s.inventory.order]).toEqual([9, 321, "Ancienne", ["doc_c01"]]);
   });
   it("aller-retour JSON v3 : statistiques et épingles conservées", () => {
     const s = newSave("A"); recordServed(s.cookbook, "taco", 0.8); togglePin(s.cookbook, "taco");

@@ -39,6 +39,11 @@ import { deliver, consumeBoosts, boostFx } from "./economy";
 import { decide, applyEffects } from "../systems/flags";
 import { visitDecision, visitLineKey, VISIT_CHOICE_EFFECTS, VISIT_REL_GAIN } from "../data/consequences";
 import { gain } from "../systems/relations";
+import { addItem, hasItem, docsFound, keepDocuments, claimCollections } from "../systems/inventory";
+import { docItem } from "../data/items";
+import { notifyQuests, refreshQuests, type QuestEvent, type QuestNews } from "../systems/quests";
+import { QUESTS, metFlag } from "../data/quests";
+import { setFlag } from "../systems/flags";
 // Maîtrise (Lot 6)
 import { emptyMastery, beginService, recordOrder, tickFlow, endService, checkTipUnlocks, serializeMastery, deserializeMastery, type MasteryState, type ChallengeType, type TipContext } from "./mastery";
 
@@ -116,7 +121,17 @@ export class Game {
     // Onglet masqué : le service se met en pause, et le son est suspendu sur tous les écrans (menu, ville, cinématique…).
     document.addEventListener("visibilitychange", () => { if (document.hidden && this.phase === "running") this.pause(true); audio.setHidden(document.hidden); });
     this.resize();
-    bus.on("visitServed", (p) => this.onVisit(p.id));
+    bus.on("visitServed", (p) => {
+      const k0 = this.toastKey; this.onVisit(p.id);
+      const prev = this.toastKey !== k0 ? this.toast : ""; // annonce de palier éventuelle : gardée dans le même bandeau
+      const say = (m: string) => this.say(prev ? prev + " · " + m : m, "letter");
+      // Quêtes (lot 6) : le personnage est « rencontré » (sa quête peut démarrer), puis la visite servie compte.
+      const char = VISITS.find((v) => v.id === p.id)?.char; if (!char || !this.save) return;
+      setFlag(this.save.flags, metFlag(char), true, this.save.day, "visit");
+      this.questEvent({ type: "visitServed", char }, say);
+    });
+    bus.on("deliver", (p) => { if (p?.r) this.questEvent({ type: "dish", cat: p.r.cat, recipe: p.r.id }); });
+    bus.on("pay", (p) => this.questEvent({ type: "order", perfect: !!p?.perfect, combo: !!p?.combo }));
     for (const e of ["event", "promoEnd", "eventEnd"]) bus.on(e, (p) => { this.eventMsg = t("event." + (p?.id ?? e)); this.eventIcon = (p?.id && EVENT_DEFS[p.id]?.icon) || "bell"; this.eventT = 5; if (e === "event") audio.sfx("event"); });
     bus.on("burn", () => { this.say(t("msg.burntAlert")); this.ds.burnt++; });
     bus.on("pay", (p) => { this.onPay(p); if (this.tut.on) this.tutEvent("pay"); });
@@ -224,6 +239,7 @@ export class Game {
   startService() {
     this.ensureSystems();
     const s = this.save;
+    this.questEvent(null); // quêtes devenues disponibles (jour atteint, sauvegarde migrée) : démarrées avant l'instantané
     this.def = dayDef(s.day, this.endless);
     this.snap = JSON.parse(JSON.stringify(s)); this.startMoney = s.money;
     // Provisions achetées en ville : effet pour ce service, puis retirées du panier. L'instantané ci-dessus les contient
@@ -412,7 +428,13 @@ export class Game {
     return mid ? this.keepDiscoveries(JSON.parse(JSON.stringify(this.snap))) : this.save;
   }
   /** Les notes dorées trouvées restent trouvées (échec, recommencer, quitter). */
-  private keepDiscoveries(s: SaveData): SaveData { for (const id of this.save.found) if (!s.found.includes(id)) s.found.push(id); mergeCookbook(s.cookbook, this.save.cookbook); return s; } // + livre de recettes (lot C)
+  /** Échec doux / sauvegarde en plein service : on repart de l'état d'avant-service, mais les découvertes restent
+   *  (documents de l'inventaire, livre de recettes). Collections et quêtes d'objets sont recalculées sur cet état. */
+  private keepDiscoveries(s: SaveData): SaveData {
+    keepDocuments(s.inventory, this.save.inventory); mergeCookbook(s.cookbook, this.save.cookbook);
+    claimCollections(s, s.day); refreshQuests(s.quests, s, QUESTS);
+    return s;
+  }
   persist() { const s = this.safeState(); if (this.endless) { const o = loadSlot(this.slot); if (o) { o.endless = s.endless; o.records = s.records; writeSlot(this.slot, o); } } else writeSlot(this.slot, s); }
 
   /** Sauvegarde exacte mi-journée (Lot 12) : sérialise l'état complet du service en cours. */
@@ -504,6 +526,30 @@ export class Game {
   restartDay() { if (this.snap) Object.assign(this.save, this.keepDiscoveries(JSON.parse(JSON.stringify(this.snap)))); this.paused = false; this.startService(); }
 
   // ------------------------------------------------------------------ histoire / notes
+  // ------------------------------------------------------------------ quêtes et collections (phase 2 / lots 5–6)
+  /** Textes d'annonce des nouvelles de quêtes (départ, étape, fin + récompenses). */
+  questMsgs(news: QuestNews[]): string[] {
+    return news.map((n) => {
+      const name = t(`quest.${n.id}.name`);
+      if (n.type === "started") return t("quest.started", { n: name });
+      if (n.type === "step") return t("quest.stepDone", { n: name });
+      const money = n.applied.reduce((a, x) => a + (x.type === "money" ? x.delta ?? 0 : 0), 0);
+      return t("quest.done", { n: name }) + (money ? " · " + t("visit.effectMoney", { n: money }) : "") + (n.items.length ? " · " + t("quest.gotItem", { n: n.items.map((i) => t("inv.item." + i)).join(", ") }) : "");
+    });
+  }
+  collectionMsgs(claimed: { id: string }[]): string[] { return claimed.map((c) => t("inv.colDone", { n: t("inv.col." + c.id) })); }
+  /** Transmet un événement de jeu aux quêtes (ou rafraîchit seulement) et annonce les nouvelles. `say` : canal d'annonce (ville). */
+  questEvent(ev: QuestEvent | null, say: (m: string) => void = (m) => this.say(m, "letter")): QuestNews[] {
+    if (!this.save || this.endless) return [];
+    const news = ev ? notifyQuests(this.save.quests, ev, this.save, QUESTS) : refreshQuests(this.save.quests, this.save, QUESTS);
+    // Un souvenir reçu peut compléter la collection « Souvenirs ».
+    const msgs = [...this.questMsgs(news), ...(news.some((n) => n.type === "done") ? this.collectionMsgs(claimCollections(this.save, this.save.day)) : [])];
+    if (msgs.length) say(msgs.join(" · "));
+    return news;
+  }
+  /** Notes dorées trouvées (identifiants c01…c40) — pratique pour les scripts e2e (remplace `save.found`). */
+  docsFound() { return docsFound(this.save.inventory); }
+
   onVisit(id: string) {
     const v = VISITS.find((x) => x.id === id); if (!v || ui.get().dialog) return;
     const lines = [{ char: v.char, lineKey: "visit." + id, textKey: visitLineKey(id, this.save.flags, this.save.relations), choices: v.choice ? [{ key: "a", reply: `visit.${id}.ra` }, { key: "b", reply: `visit.${id}.rb` }] : undefined }];
@@ -522,13 +568,14 @@ export class Game {
     const applied = applyEffects(this.save, fx, this.save.day, "visit." + id);
     const parts = applied.flatMap((a) => (a.type === "rep" && a.delta ? [t("visit.effectRep", { n: Math.round(a.delta) })] : a.type === "money" && a.delta ? [t("visit.effectMoney", { n: a.delta })]
       : a.type === "rel" && a.tierUp && a.key ? [t("city.tierUp", { n: t("char." + a.key), r: t(`city.rel.${a.to}`) })] : []));
-    if (parts.length) this.say(parts.join(" · "));
+    const qm: string[] = []; this.questEvent(null, (m) => qm.push(m)); // une relation gagnée peut valider une étape « confiance »
+    if (parts.length || qm.length) this.say([...parts, ...qm].join(" · "));
     return true;
   }
   closeDialog(choice?: string, id?: string) { if (choice && id) this.chooseVisit(id, choice); this.paused = false; input.active = true; ui.set({ dialog: null, paused: false }); if (getSettings().controls === "pc") input.requestLock(); }
   spawnNotes() {
     this.clearNotes();
-    const left = COLLECTIBLES.filter((c) => c.day <= this.save.day && !this.save.found.includes(c.id)).slice(0, 3);
+    const left = COLLECTIBLES.filter((c) => c.day <= this.save.day && !hasItem(this.save.inventory, docItem(c.id))).slice(0, 3);
     left.forEach((c, i) => {
       const sp = SPOTS[(parseInt(c.id.slice(1)) * 5 + i) % SPOTS.length];
       const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.07, 0), new THREE.MeshBasicMaterial({ color: 0xf0be3c }));
@@ -543,10 +590,13 @@ export class Game {
   clearNotes() { for (const n of this.notes) { this.world.scene.remove(n.mesh, n.hit); } this.notes = []; }
   collect(id: string) {
     const n = this.notes.find((x) => x.id === id); if (!n) return;
-    if (!this.save.found.includes(id)) { this.save.found.push(id); if (!this.endless) this.persist(); } // découverte enregistrée tout de suite
+    const got = addItem(this.save.inventory, docItem(id), 1, this.save.day, "note").added > 0;
+    // Découverte enregistrée tout de suite ; collections et quêtes d'objets (lots 5–6) vérifiées dans la foulée.
+    const extra = got ? [...this.collectionMsgs(claimCollections(this.save, this.save.day)), ...this.questMsgs(refreshQuests(this.save.quests, this.save, QUESTS))] : [];
+    if (got && !this.endless) this.persist();
     this.world.scene.remove(n.mesh, n.hit); this.notes = this.notes.filter((x) => x !== n);
     this.kitchen.targets = this.kitchen.targets.filter((x) => x !== n.hit);
-    audio.sfx("collect"); feel.trigger("collected"); this.say(t("ui.gotCollect", { n: t(`collect.kind.${COLLECTIBLES.find((c) => c.id === id)!.kind}`) }));
+    audio.sfx("collect"); feel.trigger("collected"); this.say([t("ui.gotCollect", { n: t(`collect.kind.${COLLECTIBLES.find((c) => c.id === id)!.kind}`) }), ...extra].join(" · "));
     this.world.particles.emit(n.mesh.position.x, n.mesh.position.y, n.mesh.position.z, { n: 14, color: ["mustard", "butter"], vy: 1.5, spread: 1.4, size: 0.05, life: 0.9, gravity: 2 });
     bus.emit("collected", { id });
   }

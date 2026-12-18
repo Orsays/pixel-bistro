@@ -68,7 +68,7 @@ describe("économie & progression", () => {
   it("déblocages par jour", () => {
     const s = newSave(); expect(unlockedRecipes(s).map((r) => r.id)).toEqual(["burger_simple"]);
     s.day = 7; expect(unlockedRecipes(s).some((r) => r.cat === "hotdog")).toBe(true); s.day = 13; expect(unlockedRecipes(s).some((r) => r.cat === "taco")).toBe(true);
-    s.day = 26; expect(unlockedRecipes(s).some((r) => r.id === "burger_odette")).toBe(false); s.found.push("c09"); expect(unlockedRecipes(s).some((r) => r.id === "burger_odette")).toBe(true);
+    s.day = 26; expect(unlockedRecipes(s).some((r) => r.id === "burger_odette")).toBe(false); s.inventory.items.doc_c09 = 1; expect(unlockedRecipes(s).some((r) => r.id === "burger_odette")).toBe(true);
   });
   it("achat d'amélioration : argent, prérequis, tables", () => {
     const s = newSave(); s.day = 10; s.money = 10; expect(upgradeState(s, "grill2")).toBe("poor"); expect(buyUpgrade(s, "grill2")).toBe(false);

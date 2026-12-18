@@ -4,6 +4,11 @@ import { newCookbook, cleanCookbook, type Cookbook } from "../gameplay/cookbook"
 import { deserializeMastery, serializeMastery, newMasteryState, type SavedMastery } from "../gameplay/mastery";
 import { deserializeFlags, serializeFlags, newFlags, migrateLegacyChoices, type SavedFlags } from "../systems/flags";
 import { deserializeRelations, serializeRelations, newRelations, AFF_MAX, type SavedRelations } from "../systems/relations";
+import { deserializeInventory, serializeInventory, newInventory, migrateFound, type SavedInventory } from "../systems/inventory";
+import { deserializeQuests, serializeQuests, newQuests, type SavedQuests } from "../systems/quests";
+import { QUESTS, metFlag } from "../data/quests";
+import { VISITS } from "../data/story";
+import { setFlag } from "../systems/flags";
 import { legacyShopPoints, vendorId, SHOP_REL_GAIN } from "../gameplay/economy";
 import { cleanEcoState, newEcoState, type EcoState } from "../gameplay/economy";
 export type { EcoState };
@@ -17,7 +22,8 @@ export type TownPhase = "none" | "evening";
 export interface SaveData {
   v: number; playerName: string; look: number; restaurant: string;
   day: number; money: number; rep: number; stars: Record<string, number>; fails: number; completed: number;
-  upgrades: string[]; emp: Record<string, EmpState>; found: string[]; seen: string[]; choices: Record<string, string>;
+  // `found` (notes dorées trouvées) a été retiré (phase 2 / lot 5) : documents de `inventory`, migrés au chargement.
+  upgrades: string[]; emp: Record<string, EmpState>; seen: string[]; choices: Record<string, string>;
   tutorialDone: boolean; endless: { unlocked: boolean; best: number; day: number; board: BoardEntry[] };
   /** Records personnels sur une journée (bilan) — ajouté sans changer de version : réparé par `migrate`. */
   records: Records;
@@ -48,12 +54,16 @@ export interface SaveData {
   /** Relations (systems/relations.ts, phase 2 / lot 4) : affinité 0–100 par personnage, commerçants compris
    *  (`vendor_<boutique>`). Ajouté sans changer de version ; les anciens `eco.rel` y sont migrés (points × 5). */
   relations: SavedRelations;
+  /** Inventaire et collections (systems/inventory.ts, phase 2 / lot 5). Remplace `found` (migré). Sans changement de version. */
+  inventory: SavedInventory;
+  /** Quêtes (systems/quests.ts, phase 2 / lot 6) : étape et compteurs par quête. Sans changement de version. */
+  quests: SavedQuests;
 }
 
 export function newSave(playerName = "Nouveau", look = 0): SaveData {
   return {
     v: SAVE_VERSION, playerName, look, restaurant: "Le Bistro des Lanternes", day: 1, money: 40, rep: 20, stars: {}, fails: 0, completed: 0,
-    upgrades: [], emp: {}, found: [], seen: [], choices: {}, tutorialDone: false,
+    upgrades: [], emp: {}, seen: [], choices: {}, tutorialDone: false,
     endless: { unlocked: false, best: 0, day: 31, board: [] }, records: newRecords(), cookbook: newCookbook(),
     eco: newEcoState(),
     townPhase: "none",
@@ -61,6 +71,8 @@ export function newSave(playerName = "Nouveau", look = 0): SaveData {
     mastery: serializeMastery(newMasteryState()),
     flags: serializeFlags(newFlags()),
     relations: serializeRelations(newRelations()),
+    inventory: serializeInventory(newInventory()),
+    quests: serializeQuests(newQuests()),
   };
 }
 
@@ -96,7 +108,10 @@ export function migrate(raw: any): SaveData | null {
   out.completed = Math.min(Math.max(0, Math.floor(num(d.completed, out.day - 1))), out.day);
   out.playtime = Math.max(0, num(d.playtime, 0));
   const strArr = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
-  out.upgrades = strArr(d.upgrades); out.found = strArr(d.found); out.seen = [...new Set(strArr(d.seen))];
+  out.upgrades = strArr(d.upgrades); out.seen = [...new Set(strArr(d.seen))];
+  // Inventaire (phase 2 / lot 5) : état réparé, puis ancienne liste `found` migrée en documents ; le champ disparaît.
+  out.inventory = serializeInventory(migrateFound(deserializeInventory(d.inventory), strArr(d.found)));
+  delete (out as Partial<SaveData> & { found?: unknown }).found;
   const obj = (v: unknown): Record<string, any> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, any>) : {});
   out.stars = Object.fromEntries(Object.entries(obj(d.stars)).filter(([, v]) => typeof v === "number" && v >= 0 && v <= 3));
   out.choices = Object.fromEntries(Object.entries(obj(d.choices)).filter(([, v]) => typeof v === "string"));
@@ -113,7 +128,11 @@ export function migrate(raw: any): SaveData | null {
   // Maîtrise (v5)
   out.mastery = serializeMastery(deserializeMastery(d.mastery));
   // Drapeaux (phase 2 / lot 3) : état réparé, puis anciens choix de visites migrés (sans écraser une décision existante)
-  out.flags = serializeFlags(migrateLegacyChoices(deserializeFlags(d.flags), out.choices));
+  const flags = migrateLegacyChoices(deserializeFlags(d.flags), out.choices);
+  // Quêtes (lot 6) : les personnages déjà rencontrés (visites vues) le restent, pour que leur quête démarre.
+  for (const v of VISITS) if (out.seen.includes("v:" + v.id)) setFlag(flags, metFlag(v.char), true, v.day, "legacy");
+  out.flags = serializeFlags(flags);
+  out.quests = serializeQuests(deserializeQuests(d.quests, QUESTS));
   // Relations (phase 2 / lot 4) : état réparé, puis anciens points de boutique (eco.rel) migrés — sans jamais baisser
   // une affinité déjà présente ; le jour du dernier point est repris pour garder le plafond « une fois par jour ».
   const rel = deserializeRelations(d.relations);

@@ -53,10 +53,10 @@ R["note dorée conservée"] = await p.evaluate(() => {
   const G = window.__game, s = window.__save.loadSlot(2); s.day = 6; s.completed = 5; G.loadSave(s, 2); G.showDayCine(); G.startService();
   if (!G.notes.length) return "aucune note ce jour-là (test non concluant)";
   const id = G.notes[0].id; G.collect(id);
-  const savedNow = window.__save.loadSlot(2).found.includes(id);
-  G.restartDay(); const afterRestart = G.save.found.includes(id);
+  const savedNow = !!window.__save.loadSlot(2).inventory.items["doc_" + id];
+  G.restartDay(); const afterRestart = G.docsFound().includes(id);
   G.ds.served = 0; G.t = G.def.length; for (let i = 0; i < 1000 && G.phase !== "idle"; i++) G.update(0.05);
-  const afterFail = !window.__st.get().dayEnd.met && G.save.found.includes(id) && window.__save.loadSlot(2).found.includes(id);
+  const afterFail = !window.__st.get().dayEnd.met && G.docsFound().includes(id) && !!window.__save.loadSlot(2).inventory.items["doc_" + id];
   return savedNow && afterRestart && afterFail ? "ok" : { savedNow, afterRestart, afterFail };
 });
 
