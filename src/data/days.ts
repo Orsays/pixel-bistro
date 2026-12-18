@@ -31,12 +31,20 @@ const WEATHER: Record<number, Weather> = {
 const MISSIONS: Mission["type"][] = ["served", "combo", "noBurn", "tips", "fast"];
 const SPECIAL: Record<number, string> = { 26: "banquet", 28: "critic", 30: "rush" };
 
+/** Échauffement (phase 2 / lot 11) : clients retirés de l’objectif des premiers jours. Avant, l’objectif montait
+ *  de 1 client par jour dès le jour 2, alors qu’un débutant n’en gagne qu’environ 0,7 par jour à cette période
+ *  (docs/BALANCE.md : 12 jours manqués sur 14 entre les jours 2 et 15). La courbe d’origine est rejointe au jour 15 ;
+ *  la suite de la campagne et le mode infini ne changent pas. Variante « médiane » retenue parmi 4 mesurées (lot 11) :
+ *  débutant 4 jours manqués sans bonus, 1 avec quêtes, maîtrise et cave ; joueur moyen 0, avec 1 à 3 clients de marge.
+ *  Rendre 2 clients oblige ensuite à des marches de +2 (jours 9 et 14 environ) : la courbe d’origine monte de 1/jour. */
+export const WARMUP: Record<number, number> = { 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 2, 8: 2, 9: 1, 10: 1, 11: 1, 12: 1, 13: 1 };
+
 export function dayDef(n: number, endless = false): DayDef {
   const d = Math.max(1, n);
   const c = Math.min(d, 30);
   const extra = endless ? Math.max(0, d - 30) : 0;
   const mt = MISSIONS[(d * 7) % MISSIONS.length];
-  const goal = Math.round(4.4 + c * 0.95 + extra * 0.8);
+  const goal = Math.round(4.4 + c * 0.95 + extra * 0.8) - (endless ? 0 : WARMUP[d] ?? 0);
   const events: DayEvent[] = EVENTS[d] ? [...EVENTS[d]] : [];
   if (endless && d > 30) {
     // Mode infini : un événement aléatoire déterministe par jour

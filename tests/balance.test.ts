@@ -49,3 +49,17 @@ describe("simulateur d'équilibrage", () => {
     expect(r.rows[0].day).toBe(31); expect(r.rows).toHaveLength(15);
   });
 });
+
+// Lot 11 : cibles de conception de l'échauffement (data/days.ts, WARMUP), mesurées par le modèle — garde-fou contre
+// un changement de données qui referait du début de campagne un mur pour le débutant (avant : 12 jours manqués sur 14).
+describe("échauffement des premiers jours (WARMUP)", () => {
+  it("débutant : au plus 5 jours manqués (J2–15) sans bonus, au plus 2 avec ; moyen et confirmé : aucun", () => {
+    expect(failsIn(simulate(novice, { days: 30 }), 2, 15)).toBeLessThanOrEqual(5);
+    expect(failsIn(simulate(novice, { days: 30, bonuses: ALL_BONUS }), 2, 15)).toBeLessThanOrEqual(2);
+    for (const p of [average, expert]) expect(simulate(p, { days: 30 }).fails).toBe(0);
+  });
+  it("le joueur moyen garde de la tension : marge de 3 clients au plus sur la plupart des jours 2–8", () => {
+    const m = simulate(average, { days: 30 }).rows.slice(1, 8).map((x) => x.served - x.goal);
+    expect(m.filter((x) => x <= 3).length).toBeGreaterThanOrEqual(6);
+  });
+});

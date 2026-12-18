@@ -24,6 +24,7 @@ npm run check   # typecheck (src + tests + scripts) → vitest → build
 | 2 — lot 8 : cave interactive | ✅ Terminé et testé | 18/12/2026 | `src/systems/cellar.ts`, `src/ui/cellar.tsx` ; bocal du jour → inventaire, 6 ingrédients rares utilisables en service (bonus, 2 max), quête *Les bocaux de la cave* ; 9 tests unitaires + E2E `cellar` (19 contrôles) ; 2 défauts trouvés et corrigés (note sur la trappe, duplication à la reprise de mi-journée) |
 | 2 — lot 9 : HUD quêtes et Flow | ✅ Terminé et testé | 18/12/2026 | `src/ui/hudTrack.tsx` : jauge de Flow + quête suivie sous l'ardoise ; suivi choisi dans le Journal ou touche J ; 5 tests unitaires + E2E `hud` (17 contrôles) ; défaut corrigé : touche V (sauvegarde de mi-journée) jamais transmise |
 | 2 — lot 10 : `npm run balance` | ✅ Réparé et testé | 18/12/2026 | `src/gameplay/balanceSim.ts` (module pur) + `scripts/run-ts.mjs` (Vite, sans dépendance) ; quêtes, maîtrise et cave simulées avec le vrai code ; 6 tests ; `docs/BALANCE.md` régénéré |
+| 2 — lot 11 : début du débutant | ✅ Fait, mesuré (non joué) | 18/12/2026 | `WARMUP` dans `src/data/days.ts` : objectifs des jours 2–13 allégés de 1–2 clients ; débutant 12 → 4 jours manqués (1 avec bonus), moyen 1 → 0 ; recoupé avec flowSim ; 3 tests |
 | 2 — lots suivants | ⏳ À faire | | voir « Tâches restantes » |
 | 3 à 9 | ⏳ À faire | | voir roadmap |
 
@@ -65,6 +66,14 @@ Chaque point a été relu dans le code actuel, puis vérifié **dans le jeu** (v
 **Nouveau bug trouvé et corrigé** (révélé par la contre-épreuve d'occlusion) : dans `pickAt` (`game.ts`), n'importe quelle note dorée touchée par le rayon était prioritaire, même 1,9 m derrière un poste → viser l'évier et appuyer sur E pouvait ramasser une note au sol derrière lui. Désormais une note n'est prioritaire que si elle est dans la hitbox de l'objet touché en premier (posée sur l'îlot, une table, le passe-plat) ou à moins de 0,35 m derrière. Vérifié dans les deux sens (note derrière l'évier ignorée ; note posée sur l'îlot prioritaire).
 
 **Erreurs de test corrigées en cours de route** (pas des bugs du jeu) : la première version du contrôle « mur est de l'étage » passait pour une mauvaise raison (le joueur butait sur la table U2, pas sur le mur) ; le départ a été déplacé et le contrôle exige maintenant x ∈ [2,8 ; 2,95].
+
+## Phase 2 / lot 11 — Rééquilibrage du début pour le débutant (détail, 18/12/2026)
+**Changement** : `WARMUP` (`src/data/days.ts`) retire 1 client de l'objectif des jours 2 à 13 (2 aux jours 7 et 8). Objectifs J1–15 : 5, 5, 6, 7, 8, 9, 9, 10, 12, 13, 14, 15, 16, 18, 19 (avant : 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19). Courbe d'origine dès le jour 15 ; mode infini inchangé. Les missions « servir N clients » (objectif + 3) et l'objectif doré suivent automatiquement.
+**Choix** : 4 variantes mesurées avec `balanceSim` (jours manqués J2–15, débutant sans / avec bonus) : aucune 12 / 7 · légère (−1 partout) 5 / 2 · **médiane 4 / 1 (retenue)** · forte 1 / 0. La forte laissait le débutant pile à l'objectif presque tous les jours (aucune tension) ; la médiane garde un écart entre un débutant qui utilise les systèmes (quêtes, maîtrise, cave) et un qui les ignore, et un jour manqué est rejoué (aide de l'équipe après 2 échecs). Joueur moyen : 0 jour manqué, marge de 1 à 3 clients les premiers jours. Ville (vrais prix, 20 graines) : débutant avec bonus 0 à 4 jours manqués.
+**Contre-mesure avec le second simulateur** (`flowSim`, stochastique, client par client) — taux de réussite du débutant : J3 65 → 85 %, J5 43 → 68 %, J7 28 → 68 %, J9 28 → 40 %, J12 8 → 15 %. **Les deux modèles divergent après le jour 8** : flowSim (débutant à 1 plat à la fois, 25 % d'erreurs, progression fixe de 4 %/jour) reste très dur aux jours 9–12, le modèle analytique non. Le joueur moyen de flowSim sert environ le double de l'objectif, ce qui montre que les deux modèles ne sont pas calibrés l'un sur l'autre.
+**Conséquence** : pas d'ajustement plus fin sur un modèle non calibré. Étape suivante utile : mesurer de vraies parties (servis / objectif / échecs par jour, déjà dans les bilans) avant de retoucher les jours 9–14.
+**Tests** : `tests/data.test.ts` (courbe : jamais en baisse, au plus +2/jour, identique dès le jour 15 et en mode infini) ; `tests/balance.test.ts` (cibles : débutant ≤ 5 jours manqués sans bonus et ≤ 2 avec, moyen et confirmé 0, tension du joueur moyen).
+**Limite visible** : rendre 2 clients impose deux marches de +2 (jours 9 et 14), la courbe d'origine montant de 1 par jour.
 
 ## Phase 2 / lot 10 — Simulateur d'équilibrage réparé (détail, 18/12/2026)
 **Pourquoi il ne marchait pas** : (1) aucun lanceur TypeScript (`vite-node` absent) ; (2) même lancé, il plantait : `let fails = 0` était déclaré **en fin de fichier** alors que `run()` l'utilisait avant (erreur TDZ), et ce compteur était partagé entre les joueurs virtuels.
@@ -180,11 +189,11 @@ Déplacement 1re personne, cuisine, service, économie (stocks, fournisseurs, ma
 
 ## Bugs connus (confirmés, non corrigés)
 - Aucun nouveau. Voir les tâches restantes.
-- Équilibrage débutant trop dur (jours 2–15) : mesuré par `npm run balance` — 12 jours manqués sur 14 sans bonus, 7 avec quêtes, maîtrise et cave (modèle non calibré).
+- Équilibrage débutant : début allégé (lot 11). Modèle analytique : 4 jours manqués sur 14 sans bonus, 1 avec. flowSim reste dur aux jours 9–12. À confirmer en partie réelle.
 
 ## Tâches restantes immédiates
 1. Phase 2, suite : garder la progression des quêtes à la reprise de mi-journée ; ingrédients rares dans l'écran Collection ; éventuellement un bouton « restaurer l'ancienne sauvegarde » dans le menu (`loadLegacy`).
-2. ~~Rendre `scripts/balance.ts` exécutable~~ (fait, lot 10). Suite : rééquilibrer les jours 2 et 5–10 du débutant d'après `docs/BALANCE.md`, puis vérifier en partie réelle. Ancienne note : : `vite-node` absent de `node_modules` (le README indique `npx vite-node`). Option : ajouter `tsx` ou `vite-node` en devDependency, puis script `npm run balance`. Le script a été retiré de `package.json` pour ne pas laisser une commande cassée.
+2. ~~Rendre `scripts/balance.ts` exécutable~~ (fait, lot 10). Rééquilibrage du début fait (lot 11) ; suite : mesurer de vraies parties (jours 9–14), et rapprocher les deux simulateurs. Ancienne note : : `vite-node` absent de `node_modules` (le README indique `npx vite-node`). Option : ajouter `tsx` ou `vite-node` en devDependency, puis script `npm run balance`. Le script a été retiré de `package.json` pour ne pas laisser une commande cassée.
 3. Mettre à jour README et QA_REPORT (chiffres obsolètes).
 
 ## Décisions importantes

@@ -7,7 +7,7 @@ import { UPGRADES } from "../src/data/upgrades";
 import { VISITS, COLLECTIBLES } from "../src/data/story";
 import { FR, EN, ROWS } from "../src/ui/strings";
 import { recipeOfParts, recipeOfItem, mkPlate, addToPlate, mkItem, plateAccepts } from "../src/gameplay/items";
-import { dayDef } from "../src/data/days";
+import { dayDef, WARMUP } from "../src/data/days";
 
 describe("i18n", () => {
   it("FR et EN ont exactement les mêmes clés, sans texte vide", () => {
@@ -62,5 +62,16 @@ describe("missions", () => {
   it("en mode infini, objectifs et prime ne baissent jamais par rapport au jour 30", () => {
     const base = Object.fromEntries([...Array(30)].map((_, i) => dayDef(i + 1).mission).map((m) => [m.type, m]));
     for (let d = 31; d <= 80; d++) { const m = dayDef(d, true).mission; expect(m.target, `jour ${d}`).toBeGreaterThanOrEqual(m.type === "served" ? 1 : base[m.type].target); expect(m.reward).toBeGreaterThanOrEqual(15); }
+  });
+});
+
+describe("objectifs du début de campagne (lot 11)", () => {
+  it("échauffement : objectif jamais en baisse, au plus +2 d'un jour à l'autre, courbe d'origine dès le jour 15 et en mode infini", () => {
+    const raw = (d: number) => Math.round(4.4 + Math.min(d, 30) * 0.95);
+    for (let d = 2; d <= 30; d++) { const k = dayDef(d).goal - dayDef(d - 1).goal; expect(k, `jour ${d}`).toBeGreaterThanOrEqual(0); expect(k, `jour ${d}`).toBeLessThanOrEqual(2); }
+    for (let d = 15; d <= 30; d++) expect(dayDef(d).goal).toBe(raw(d));
+    for (let d = 2; d <= 14; d++) { expect(dayDef(d).goal).toBeLessThanOrEqual(raw(d)); expect(raw(d) - dayDef(d).goal).toBe(WARMUP[d] ?? 0); }
+    expect(dayDef(1).goal).toBe(raw(1));
+    for (let d = 31; d <= 40; d++) expect(dayDef(d, true).goal).toBe(Math.round(4.4 + 30 * 0.95 + (d - 30) * 0.8));
   });
 });
