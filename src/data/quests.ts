@@ -1,11 +1,13 @@
 // Quêtes de l'histoire actuelle (phase 2 / lot 6). Toutes terminables pendant la campagne (vérifié par tests/quests.test.ts) :
 // - 5 quêtes personnelles des visiteurs récurrents (plat préféré + confiance) → souvenir du personnage ;
 // - « Les lettres d'Odette » (collection) → souvenir d'Odette ;
-// - « Un visage familier » (économie, commerçants) et « Des mains sûres » (cuisine).
+// - « Un visage familier » (économie, commerçants) et « Des mains sûres » (cuisine) ;
+// - « Les bocaux de la cave » (lot 8) : ranger 3 bocaux différents, puis en utiliser 2 pendant le service.
 // La quête démarre dès sa condition remplie ; le carnet (écran Journal) affiche étapes et progression.
 import type { QuestDef } from "../systems/quests";
 import { keepsakeItem } from "./items";
 import { SHOPS } from "./shops";
+import { CELLAR_OPEN_FLAG } from "../systems/cellar";
 
 /** Visiteurs récurrents : plat préféré (catégorie de data/story.ts) et nombre de plats à servir. */
 export const PERSONAL: { char: string; cat: string; n: number }[] = [
@@ -55,4 +57,14 @@ export const QUESTS: QuestDef[] = [
     reward: [{ type: "money", n: 35 }, { type: "rep", n: 2 }],
   },
 ];
+/** Cave (lot 8) : démarre à la première ouverture de la trappe (jour 15 au plus tôt). */
+QUESTS.push({
+  id: "cellar_jars", kind: "collection", giver: "odette",
+  start: { flag: CELLAR_OPEN_FLAG, set: true },
+  steps: [
+    { id: "shelves", goals: [{ type: "event", event: "cellar", n: 3, match: { action: "take" }, distinct: "item" }] },
+    { id: "taste", goals: [{ type: "event", event: "cellar", n: 2, match: { action: "use" } }] },
+  ],
+  reward: [{ type: "money", n: 40 }, { type: "rep", n: 2 }],
+});
 export const QUEST_BY_ID: Record<string, QuestDef> = Object.fromEntries(QUESTS.map((q) => [q.id, q]));

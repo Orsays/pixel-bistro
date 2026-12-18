@@ -6,6 +6,7 @@ import type { SaveData } from "../core/save";
 import { UP_BY_ID } from "../data/upgrades";
 import { SHOPS, SHOP_BY_ID, CONS_BY_ID, ESSENTIALS, shopOfUpgrade, isOpenDay, weekday, type ShopId } from "../data/shops";
 import { upgradeState, FX_KEYS } from "./progression";
+import { ITEM_BY_ID } from "../data/items";
 import { gain, tierOf, affinity, type RelState, type Tier, type GainResult } from "../systems/relations";
 
 // ---------- Bornes (contrat testé, cf. docs/BALANCE.md) ----------
@@ -241,10 +242,11 @@ export function deliver(eco: EcoState, s: SaveData, d: number): string[] {
   for (const k of Object.keys(eco.sold)) if (Number(k.split(":")[0]) < d) delete eco.sold[k];
   return due;
 }
-/** Effets cumulés des consommables du panier (à passer à computeStats(…, extra)). */
+/** Effets cumulés des consommables du panier et des ingrédients rares utilisés (cave, lot 8 : identifiants `rare_*`)
+ *  — à passer à computeStats(…, extra). */
 export function boostFx(ids: string[]): Record<string, number> {
   const out: Record<string, number> = {};
-  for (const id of ids) for (const [k, v] of Object.entries(CONS_BY_ID[id]?.fx ?? {})) if ((FX_KEYS as readonly string[]).includes(k)) out[k] = (out[k] ?? 0) + v;
+  for (const id of ids) for (const [k, v] of Object.entries(CONS_BY_ID[id]?.fx ?? ITEM_BY_ID[id]?.fx ?? {})) if ((FX_KEYS as readonly string[]).includes(k)) out[k] = (out[k] ?? 0) + v;
   return out;
 }
 /** Au début du service : rend les effets et vide le panier (un consommable = un service). */

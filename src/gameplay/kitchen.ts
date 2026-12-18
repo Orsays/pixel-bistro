@@ -1,4 +1,5 @@
 // Cuisine interactive : postes, emplacements (slots), cuisson, découpe, assemblage. La logique passe par `use()`.
+import { cellarAvailable } from "../systems/cellar";
 import * as THREE from "three";
 import type { World } from "../world/world";
 import { itemMesh } from "../world/food";
@@ -26,6 +27,8 @@ export interface Ctx {
   emit(evt: string, payload?: any): void;
   serveWindow(): boolean; serveTable(id: string): "served" | "order" | "dirty" | "none" | "wrong";
   takeDirty(id: string): number; washPlates(n: number): void; collect(id: string): void; heldChanged(): void;
+  /** Trappe de la cave (lot 8) : ouvre le panneau de la cave. */
+  cellar(): void;
 }
 
 /** Aliments sans indicateur de cuisson (anneau) : leur état se lit uniquement à l'animation sur la plaque. */
@@ -111,7 +114,7 @@ export class Kitchen {
       if (st.kind === "dispenser" && day < ({ cola: 2, lemonade: 5, coffee: 11 } as any)[st.data.id]) continue;
       if (st.kind === "icecream" && day < 19) continue;
       if (st.kind === "table" && !tables.includes(st.data.id)) continue;
-      if (st.kind === "cellar") continue;
+      if (st.kind === "cellar" && !cellarAvailable(day)) continue; // trappe visible et utilisable dès le jour 15 (lot 8)
       if (st.hit) act.push(st.hit);
     }
     for (const s of this.slots) {
@@ -239,6 +242,7 @@ export class Kitchen {
         return r !== "none" && r !== "wrong";
       }
       case "collect": ctx.collect(t.st.data.id); return true;
+      case "cellar": ctx.cellar(); return true;
       default: return false;
     }
   }

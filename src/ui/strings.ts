@@ -832,6 +832,26 @@ const QUEST: Row[] = [
   ...ns("quest.fav_grenouille", [["name", "Le dessert de Petite Grenouille", "Little Frog's dessert"], ["taste", "Sers 6 desserts, et sers Petite Grenouille lors d'une de ses visites.", "Serve 6 desserts, and serve Little Frog during one of her visits."], ["trust", "Gagne sa confiance : deviens une Connaissance de Petite Grenouille.", "Earn her trust: become an Acquaintance of Little Frog."]]),
   ...ns("quest.odette_letters", [["name", "Les lettres d'Odette", "Odette's letters"], ["first", "Retrouve 3 lettres d'Odette (notes dorées).", "Find 3 of Odette's letters (golden notes)."], ["more", "Retrouve 8 lettres d'Odette.", "Find 8 of Odette's letters."]]),
   ...ns("quest.familiar_face", [["name", "Un visage familier", "A familiar face"], ["hello", "Bavarde avec deux commerçants différents, le soir en ville.", "Chat with two different shopkeepers in town at night."], ["regular", "Deviens Habitué d'un commerçant.", "Become a Regular of one shopkeeper."]]),
+  // Cave (lot 8)
+  ...ns("cellar", [
+    ["prompt", "Descendre à la cave", "Go down to the cellar"], ["title", "La cave", "The cellar"],
+    ["first", "La trappe grince et s'ouvre : des étagères de bocaux, tous étiquetés à la main.", "The trapdoor creaks open: shelves of jars, each labelled by hand."],
+    ["intro", "Un bocal par jour à ranger ; en plein service, un ingrédient rare donne un coup de pouce jusqu'à la fermeture.", "One jar a day to put away; during service, a rare ingredient gives a boost until closing."],
+    ["jar", "Bocal du jour", "Jar of the day"], ["take", "Ranger le bocal", "Put the jar away"],
+    ["taken", "Déjà rangé aujourd'hui", "Already put away today"], ["full", "Étagère pleine", "Shelf full"],
+    ["owned", "Tes ingrédients rares", "Your rare ingredients"], ["empty", "Aucun ingrédient rare pour l'instant.", "No rare ingredients yet."],
+    ["use", "Utiliser", "Use"], ["active", "Bonus actifs : {a}/{b}", "Active boosts: {a}/{b}"], ["close", "Remonter", "Go back up"],
+    ["got", "Rangé : {n}", "Put away: {n}"], ["used", "{n} : {f} jusqu'à la fermeture", "{n}: {f} until closing"],
+  ]),
+  ...ns("cellar.no", [["closed", "La cave est fermée.", "The cellar is closed."], ["taken", "Le bocal du jour est déjà rangé.", "Today's jar is already put away."],
+    ["full", "Étagère pleine : utilise d'abord cet ingrédient.", "Shelf full: use this ingredient first."], ["limit", "Deux ingrédients rares par service, pas plus.", "Two rare ingredients per service, no more."],
+    ["none", "Il n'en reste plus.", "None left."], ["unknown", "Ingrédient inconnu.", "Unknown ingredient."]]),
+  ...ns("cellar.fx", [["price", "prix +6 %", "prices +6%"], ["combo", "combos +8 %", "combos +8%"], ["tip", "pourboires +5 %", "tips +5%"],
+    ["cookSpeed", "cuisson +6 %", "cooking +6%"], ["mood", "humeur +8 %", "mood +8%"], ["patience", "patience +6 %", "patience +6%"]]),
+  ...ns("inv.item", [["rare_truffle", "Truffe noire", "Black truffle"], ["rare_garlic", "Ail des ours confit", "Confit wild garlic"], ["rare_cheese", "Vieux comté", "Aged comté"],
+    ["rare_saffron", "Safran", "Saffron"], ["rare_honey", "Miel de la combe", "Valley honey"], ["rare_cider", "Cidre ancien", "Old cider"]]),
+  ...ns("quest.cellar_jars", [["name", "Les bocaux de la cave", "The cellar jars"], ["shelves", "Range 3 bocaux différents de la cave.", "Put away 3 different jars from the cellar."],
+    ["taste", "Utilise 2 ingrédients rares pendant le service.", "Use 2 rare ingredients during service."]]),
   ...ns("quest.steady_hands", [["name", "Des mains sûres", "Steady hands"], ["five", "Réussis 5 commandes parfaites.", "Complete 5 perfect orders."], ["ten", "Réussis encore 10 commandes parfaites.", "Complete 10 more perfect orders."]]),
 ];
 

@@ -54,8 +54,18 @@ export interface DayEndData { day: number; served: number; goal: number; earned:
   /** Lot 7 : commandes parfaites, meilleure série, records battus, teaser du lendemain, envies en suspens. */
   perfect: number; bestStreak: number; records: RecordKey[]; teaser: Line[]; wishes: Line[] }
 
+/** Panneau de la cave (lot 8) : bocal du jour et ingrédients rares possédés, utilisables pendant le service. */
+export interface CellarView {
+  day: number; first: boolean; jar: string; jarTaken: boolean; jarFull: boolean;
+  owned: { id: string; n: number; icon: string; fx: Record<string, number> }[];
+  /** Ingrédients rares déjà utilisés pendant ce service (effets actifs) et plafond par service. */
+  active: string[]; usedMax: number;
+  /** Dernière annonce (bocal rangé, bonus actif, quête…), affichée dans le panneau. */
+  note: string; noteKey: number;
+}
+
 export interface UIState {
-  screen: Screen; paused: boolean; hud: Hud; dialog: Dialog | null; shopDialog: ShopDialog | null; town: TownView | null;
+  screen: Screen; paused: boolean; hud: Hud; dialog: Dialog | null; cellar: CellarView | null; shopDialog: ShopDialog | null; town: TownView | null;
   /** Catalogue ouvert (identifiant de boutique) par-dessus le dialogue. */
   catalog: string | null; cine: Cine | null; dayEnd: DayEndData | null; lockHint: boolean; rev: number; fact: string | null; touchActive: boolean; lockPaused: boolean;
   /** Erreur fatale de la boucle de jeu (message) : affiche l'écran d'erreur. */
@@ -65,7 +75,7 @@ export interface UIState {
 }
 export const emptyHud = (): Hud => ({ money: 0, rep: 0, day: 1, clock: "10:00", frac: 0, goal: 0, served: 0, mission: "", missionDone: false, missionCur: 0, missionTarget: 1, missionFailed: false, missionPct: false, missionReward: 0, tickets: [], ticketsOpen: false, ticketSel: -1, hands: 1, held: [], active: 0, plates: 0, prompt: "", promptAlt: "", pinsOpen: false, pins: [], toast: "", toastKey: 0, toastIcon: "", event: "", eventIcon: "", tutorial: null, running: false, fps: 60, empMood: {}, caption: "", endless: false, starsRep: 1 });
 
-let state: UIState = { screen: "boot", paused: false, hud: emptyHud(), dialog: null, shopDialog: null, town: null, catalog: null, cine: null, dayEnd: null, lockHint: false, rev: 0, fact: null, touchActive: false, lockPaused: false, crash: null, floats: [] };
+let state: UIState = { screen: "boot", paused: false, hud: emptyHud(), dialog: null, cellar: null, shopDialog: null, town: null, catalog: null, cine: null, dayEnd: null, lockHint: false, rev: 0, fact: null, touchActive: false, lockPaused: false, crash: null, floats: [] };
 const subs = new Set<() => void>();
 export const ui = {
   get: () => state,

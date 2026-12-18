@@ -1,0 +1,17 @@
+/* Panneau de la cave (lot 8) : pierre froide et bocaux, par-dessus le service en pause. */
+.cellar { z-index:16; background:rgba(30,22,32,.62); }
+.cellar .panel { width:min(92vw,520px); background:linear-gradient(180deg, var(--cream), var(--sand)); }
+.cellar-intro { color:var(--cocoa); }
+.cellar-jar { display:flex; align-items:center; gap:10px; padding:8px; border:3px dashed var(--honey); border-radius:8px; background:rgba(255,255,255,.35); }
+.cellar-jar > div { flex:1; display:flex; flex-direction:column; }
+.cellar-ico { width:36px; height:36px; display:grid; place-items:center; background:var(--choco); color:var(--mustard); border-radius:6px; flex:none; }
+.cellar-list { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+.cellar-list li { display:grid; grid-template-columns:36px 1fr auto; grid-template-rows:auto auto; column-gap:10px; align-items:center; padding:6px; border:2px solid var(--tan); border-radius:8px; }
+.cellar-list li .cellar-ico { grid-row:span 2; }
+.cellar-list li .btn { grid-row:span 2; grid-column:3; grid-row-start:1; }
+.cellar-list li.on { border-color:var(--teal); background:rgba(95,163,138,.18); }
+.cellar-fx { font-size:calc(13px*var(--ts)); color:var(--teal); }
+.cellar-empty { opacity:.75; }
+.cellar-note { background:var(--choco); color:var(--cream); border-radius:6px; padding:6px 8px; animation:cellarNote .35s ease-out; }
+@keyframes cellarNote { from { transform:translateY(4px); opacity:0; } to { transform:none; opacity:1; } }
+@media (prefers-reduced-motion: reduce) { .cellar-note { animation:none; } }

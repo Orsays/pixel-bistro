@@ -12,6 +12,7 @@ import { VISIT_REL_GAIN } from "../src/data/consequences";
 import { chat, newEcoState } from "../src/gameplay/economy";
 import { newSave, migrate } from "../src/core/save";
 import { FR, EN } from "../src/ui/strings";
+import { CELLAR_DAY, openCellar, takeJar, useRare, raresOwned } from "../src/systems/cellar";
 
 const ctx = (day = 1) => ({ day, money: 0, rep: 10, flags: newFlags(), relations: newRelations(), inventory: newInventory() });
 const DEMO: QuestDef[] = [{
@@ -99,6 +100,10 @@ describe("données des quêtes", () => {
         gain(c.relations, v.char, VISIT_REL_GAIN, day, "visit", true);
         setFlag(c.flags, metFlag(v.char), true, day);
         ev({ type: "visitServed", char: v.char });
+      }
+      if (day >= CELLAR_DAY) { // cave (lot 8) : un bocal par jour, un seul ingrédient rare utilisé par service
+        openCellar(c, day); const j = takeJar(c, day); if (j.ok) ev({ type: "cellar", action: "take", item: j.item });
+        const r = raresOwned(c.inventory)[0]; if (r && useRare(c.inventory, r.id, [], day).ok) ev({ type: "cellar", action: "use", item: r.id });
       }
       const shop = SHOPS[day % 2].id; // soirée en ville : alterne entre deux boutiques
       chat(eco, c.relations, shop, day); ev({ type: "chat", shop });

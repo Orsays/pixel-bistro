@@ -8,6 +8,7 @@ import { TownHud } from "./ui/town";
 import { Hud } from "./ui/hud";
 import { MainMenu } from "./ui/menu";
 import { RecipeBook } from "./ui/recipebook";
+import { CellarPanel } from "./ui/cellar";
 import { Icon } from "./ui/icons";
 
 export default function App() {
@@ -39,7 +40,7 @@ export default function App() {
       {sc === "collection" && <Collection />}{sc === "map" && <MapScreen />}{sc === "journal" && <Journal />}{sc === "mastery" && <MasteryScreen />}{sc === "settings" && <Settings />}
       {sc === "credits" && <Credits />}{sc === "recipes" && <RecipeBook />}{sc === "finale" && <Finale />}
       {sc === "town" && <TownHud />}
-      {playing && <Pause />}<Dialogue />
+      {playing && <Pause />}<Dialogue /><CellarPanel />
       {portrait && <div className="rotate"><span><Icon name="rotate" /></span><b>{t("ui.rotate")}</b></div>}
       <button className="fsbtn" onClick={fs} title={t("ui.fullscreen")} aria-label={t("ui.fullscreen")}><Icon name="fullscreen" /></button>
     </div>

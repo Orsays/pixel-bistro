@@ -1,4 +1,5 @@
 // Monde complet : assemble les blocs, gère éclairage jour/nuit, météo, lanternes, extensions visibles.
+import { cellarAvailable } from "../systems/cellar";
 import * as THREE from "three";
 import { Builder, colorOf } from "./builder";
 import { buildShell, buildKitchen, buildCeilings, H } from "./restaurant";
@@ -164,7 +165,7 @@ export class World {
     const active = new Set(activeTables(s));
     for (const t of TABLES) this.tableGroups[t.id].visible = active.has(t.id);
     for (const ing of INGREDIENTS) this.crateMeshes[ing.id].visible = s.day >= ing.unlock;
-    this.cellar.visible = s.day >= 15;
+    this.cellar.visible = cellarAvailable(s.day); // même règle que la station interactive (lot 8)
     this.plateStack.scale.y = Math.max(0.001, s.plates * 0.022); this.plateStack.position.y = 0.9 + (s.plates * 0.022) / 2;
     this.lanterns.forEach((l, i) => {
       const lit = i < 5 ? i < s.lanternsLit : i - 5 < s.keyLit;

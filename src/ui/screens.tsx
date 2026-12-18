@@ -450,8 +450,8 @@ export function Finale() {
 }
 
 export function Pause() {
-  const { paused, lockPaused, dialog } = useUI();
-  if (!paused || dialog) return null;
+  const { paused, lockPaused, dialog, cellar } = useUI();
+  if (!paused || dialog || cellar) return null;
   return (
     <div className="screen pause"><div className="panel">
       <h2>{t("ui.pause")}</h2>

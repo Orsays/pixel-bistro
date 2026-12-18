@@ -14,7 +14,9 @@ export type QuestEvent =
   | { type: "order"; perfect: boolean; combo: boolean }
   | { type: "visitServed"; char: string }
   | { type: "chat"; shop: string }
-  | { type: "buy"; shop: string; item: string };
+  | { type: "buy"; shop: string; item: string }
+  /** Cave (lot 8) : bocal du jour rangé (take) ou ingrédient rare utilisé pendant le service (use). */
+  | { type: "cellar"; action: "take" | "use"; item: string };
 export type QuestEventType = QuestEvent["type"];
 
 export type Objective =

@@ -27,7 +27,7 @@ import { hasIcon } from "../ui/icons";
 import { NAMED } from "../data/customers";
 import { VISITS, COLLECTIBLES, ACT_ENDS, KEY_LANTERN_DAYS, lanternsLit, keyLanternsLit, shotOfDay } from "../data/story";
 import { t } from "../ui/i18n";
-import { ui, emptyHud, type Hud } from "../ui/store";
+import { ui, emptyHud, type Hud, type CellarView } from "../ui/store";
 import { audio } from "../audio/audio";
 import { serviceIntensity } from "../audio/mix";
 import { feel } from "../core/feel/feel";
@@ -39,8 +39,9 @@ import { deliver, consumeBoosts, boostFx } from "./economy";
 import { decide, applyEffects } from "../systems/flags";
 import { visitDecision, visitLineKey, VISIT_CHOICE_EFFECTS, VISIT_REL_GAIN } from "../data/consequences";
 import { gain } from "../systems/relations";
-import { addItem, hasItem, docsFound, keepDocuments, claimCollections } from "../systems/inventory";
-import { docItem } from "../data/items";
+import { addItem, hasItem, countItem, docsFound, keepDocuments, claimCollections } from "../systems/inventory";
+import { docItem, ITEM_BY_ID, RARE_MAX } from "../data/items";
+import { cellarAvailable, keepCellar, openCellar, takeJar, useRare, jarOfDay, jarTaken, raresOwned, RARE_USE_MAX } from "../systems/cellar";
 import { notifyQuests, refreshQuests, type QuestEvent, type QuestNews } from "../systems/quests";
 import { QUESTS, metFlag } from "../data/quests";
 import { setFlag } from "../systems/flags";
@@ -105,7 +106,7 @@ export class Game {
       get active() { return self.active; }, set active(v) { self.active = v; },
       msg: (k, v) => { if (!this.quiet) this.say(t(k, v)); }, emit: (e, p) => this.onKitchenEvent(e, p),
       serveWindow: () => this.serveWindow(), serveTable: (id) => this.serveTable(id),
-      takeDirty: (id) => this.takeDirty(id), washPlates: (n) => { this.plates += n; this.world.setPlates(this.plates); }, collect: (id) => this.collect(id), heldChanged: () => this.renderHeld(),
+      takeDirty: (id) => this.takeDirty(id), washPlates: (n) => { this.plates += n; this.world.setPlates(this.plates); }, collect: (id) => this.collect(id), heldChanged: () => this.renderHeld(), cellar: () => this.openCellarPanel(),
     };
     // Surbrillance : 8 coins discrets (segments de 22 % de l'arête) au lieu de la boîte filaire complète ; le tutoriel garde la boîte entière.
     // depthWrite false : les lignes ne doivent pas créer d'arêtes de profondeur (contours parasites dans la passe post).
@@ -286,7 +287,7 @@ export class Game {
       s.service = undefined; s.kitchen = undefined; s.player = undefined;
 
       // UI et audio
-      ui.set({ screen: "play", paused: false, cine: null, dayEnd: null, dialog: null, lockPaused: false, floats: [] });
+      ui.set({ screen: "play", paused: false, cine: null, dayEnd: null, dialog: null, cellar: null, lockPaused: false, floats: [] });
       input.active = true; input.clearEdges(); audio.suspend(false); audio.start(); audio.music("act" + actOf(Math.min(s.day, 30)), "day"); audio.zone("restaurant"); audio.ambience(this.def.weather);
       if (getSettings().controls === "pc") input.requestLock();
       this.save.rep = Math.max(this.save.rep, 5);
@@ -306,7 +307,7 @@ export class Game {
     // Démarrage normal (depuis le bistro ou nouveau jour)
     this.phase = "running";
     this.world.setTime(this.def.hour0, this.def.weather);
-    ui.set({ screen: "play", paused: false, cine: null, dayEnd: null, dialog: null, lockPaused: false, floats: [] });
+    ui.set({ screen: "play", paused: false, cine: null, dayEnd: null, dialog: null, cellar: null, lockPaused: false, floats: [] });
     input.active = true; input.clearEdges(); audio.suspend(false); audio.start(); audio.music("act" + actOf(Math.min(s.day, 30)), "day"); audio.zone("restaurant"); audio.ambience(this.def.weather);
     if (getSettings().controls === "pc") input.requestLock();
     this.save.rep = Math.max(this.save.rep, 5);
@@ -442,7 +443,7 @@ export class Game {
     if (this.phase !== "running" && this.phase !== "closing") return false;
     // Sérialiser l'état complet du service (clients, cuissons, tickets, etc.)
     const midState = {
-      ...this.safeState(),
+      ...keepCellar(this.safeState(), this.save), // cave (lot 8) : état réel, cohérent avec les bonus actifs
       // État service complet
       service: this.svc.serialize(),
       // État cuisine (cuissons en cours, slots)
@@ -547,11 +548,54 @@ export class Game {
     if (msgs.length) say(msgs.join(" · "));
     return news;
   }
+  // ------------------------------------------------------------------ cave (phase 2 / lot 8)
+  /** Ingrédients rares utilisés pendant ce service (ils partagent boostIds avec les provisions : même reprise mi-journée). */
+  raresUsed() { return this.boostIds.filter((id) => ITEM_BY_ID[id]?.kind === "rare"); }
+  cellarView(first = false, note = ""): CellarView {
+    const s = this.save, jar = jarOfDay(s.day), prev = ui.get().cellar;
+    return { day: s.day, first, jar, jarTaken: jarTaken(s.flags, s.day), jarFull: countItem(s.inventory, jar) >= RARE_MAX,
+      owned: raresOwned(s.inventory), active: this.raresUsed(), usedMax: RARE_USE_MAX, note, noteKey: (prev?.noteKey ?? 0) + (note ? 1 : 0) };
+  }
+  /** Trappe de la cave : met le service en pause et ouvre le panneau (première fois : la trappe s'ouvre, quête démarrée). */
+  openCellarPanel() {
+    if (!this.save || ui.get().cellar || ui.get().dialog || !cellarAvailable(this.save.day)) return;
+    const first = openCellar(this.save, this.save.day);
+    const notes: string[] = []; if (first) this.questEvent(null, (m) => notes.push(m));
+    this.paused = true; input.active = false; input.releaseLock(); audio.sfx(first ? "chord" : "pop");
+    ui.set({ cellar: this.cellarView(first, notes.join(" · ")), paused: true });
+  }
+  /** Range le bocal du jour dans l'inventaire (une fois par jour). */
+  cellarTakeJar() {
+    if (!ui.get().cellar) return false;
+    const r = takeJar(this.save, this.save.day), notes: string[] = [];
+    if (r.ok) { audio.sfx("collect"); notes.push(t("cellar.got", { n: t("inv.item." + r.item) })); this.questEvent({ type: "cellar", action: "take", item: r.item }, (m) => notes.push(m)); }
+    else notes.push(t("cellar.no." + r.reason));
+    ui.set({ cellar: this.cellarView(ui.get().cellar!.first, notes.join(" · ")) });
+    return r.ok;
+  }
+  /** Utilise un ingrédient rare : retiré de l'inventaire, bonus actif jusqu'à la fin du service. */
+  cellarUse(item: string) {
+    if (!ui.get().cellar) return false;
+    const r = useRare(this.save.inventory, item, this.boostIds, this.save.day), notes: string[] = [];
+    if (r.ok) {
+      this.boostIds.push(item); this.boost = boostFx(this.boostIds);
+      this.stats = computeStats(this.save, getSettings().assist, this.boost);
+      audio.sfx("perfect"); notes.push(t("cellar.used", { n: t("inv.item." + item), f: t("cellar.fx." + Object.keys(r.fx)[0]) }));
+      this.questEvent({ type: "cellar", action: "use", item }, (m) => notes.push(m));
+    } else notes.push(t("cellar.no." + r.reason));
+    ui.set({ cellar: this.cellarView(ui.get().cellar!.first, notes.join(" · ")) });
+    return r.ok;
+  }
+  closeCellar() {
+    if (!ui.get().cellar) return;
+    this.paused = false; input.active = true; ui.set({ cellar: null, paused: false });
+    if (getSettings().controls === "pc") input.requestLock();
+  }
   /** Notes dorées trouvées (identifiants c01…c40) — pratique pour les scripts e2e (remplace `save.found`). */
   docsFound() { return docsFound(this.save.inventory); }
 
   onVisit(id: string) {
-    const v = VISITS.find((x) => x.id === id); if (!v || ui.get().dialog) return;
+    const v = VISITS.find((x) => x.id === id); if (!v || ui.get().dialog || ui.get().cellar) return;
     const lines = [{ char: v.char, lineKey: "visit." + id, textKey: visitLineKey(id, this.save.flags, this.save.relations), choices: v.choice ? [{ key: "a", reply: `visit.${id}.ra` }, { key: "b", reply: `visit.${id}.rb` }] : undefined }];
     this.save.seen.push("v:" + id); this.paused = true; input.active = false; input.releaseLock();
     // Relation (lot 4) : chaque visite rapproche du personnage (une fois par jour) ; passage de palier annoncé.
@@ -576,8 +620,11 @@ export class Game {
   spawnNotes() {
     this.clearNotes();
     const left = COLLECTIBLES.filter((c) => c.day <= this.save.day && !hasItem(this.save.inventory, docItem(c.id))).slice(0, 3);
+    // Lot 8 : une cachette de note est posée sur la trappe ; dès que la cave s'ouvre, la note y masquerait la trappe
+    // (les notes sont prioritaires à la visée) → cette cachette est retirée à partir du jour de la cave.
+    const spots = cellarAvailable(this.save.day) ? SPOTS.filter((sp) => Math.hypot(sp[0] - L.CELLAR_DOOR.x, sp[2] - L.CELLAR_DOOR.z) > 0.6) : SPOTS;
     left.forEach((c, i) => {
-      const sp = SPOTS[(parseInt(c.id.slice(1)) * 5 + i) % SPOTS.length];
+      const sp = spots[(parseInt(c.id.slice(1)) * 5 + i) % spots.length];
       const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.07, 0), new THREE.MeshBasicMaterial({ color: 0xf0be3c }));
       mesh.position.set(sp[0], sp[1] + 0.12, sp[2]); this.world.scene.add(mesh);
       const hit = new THREE.Mesh(new THREE.BoxGeometry(L.NOTE_HIT, L.NOTE_HIT, L.NOTE_HIT), new THREE.MeshBasicMaterial({ visible: false }));
@@ -587,7 +634,8 @@ export class Game {
     });
     this.kitchen.targets.push(...this.notes.map((n) => n.hit));
   }
-  clearNotes() { for (const n of this.notes) { this.world.scene.remove(n.mesh, n.hit); } this.notes = []; }
+  /** Avant : les zones de visée restaient dans kitchen.targets (note retirée mais encore visable jusqu'au rafraîchissement). */
+  clearNotes() { const hits = new Set(this.notes.map((n) => n.hit)); for (const n of this.notes) this.world.scene.remove(n.mesh, n.hit); this.kitchen.targets = this.kitchen.targets.filter((h) => !hits.has(h)); this.notes = []; }
   collect(id: string) {
     const n = this.notes.find((x) => x.id === id); if (!n) return;
     const got = addItem(this.save.inventory, docItem(id), 1, this.save.day, "note").added > 0;
@@ -850,7 +898,7 @@ export class Game {
       case "crate": return t("ing." + st.data.ing);
       case "sauce": case "dispenser": return t("ing." + st.data.id);
       case "icecream": return t("ing.icecream"); case "plates": return t("ing.plate"); case "window": return t("ui.window"); case "table": return t("ui.table", { id: st.data.id });
-      case "sink": return t("ui.sinkHint"); case "collect": return t("ui.collectPrompt");
+      case "sink": return t("ui.sinkHint"); case "collect": return t("ui.collectPrompt"); case "cellar": return t("cellar.prompt");
       default: if (slot?.item) return this.nameOf(slot.item); return "";
     }
   }

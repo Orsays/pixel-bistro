@@ -1,11 +1,12 @@
 // Catalogue des objets (phase 2 / lot 5). Données pures, relues par systems/inventory.ts.
 // - documents : les 40 notes dorées de data/story.ts (avant : liste `save.found`), un exemplaire chacun ;
 // - souvenirs : objets uniques offerts en récompense de quête (lot 6).
-// La cave (ingrédients rares) et les cadeaux ajouteront leurs propres familles ici.
+// - ingrédients rares : bocaux de la cave (lot 8, systems/cellar.ts), utilisables pendant le service.
+// Les cadeaux ajouteront leur propre famille ici.
 import { COLLECTIBLES, type CollectKind } from "./story";
 import type { Effect } from "../systems/flags";
 
-export type ItemKind = "document" | "keepsake";
+export type ItemKind = "document" | "keepsake" | "rare";
 export interface ItemDef {
   id: string; kind: ItemKind;
   /** Exemplaires au plus (1 = objet unique). */
@@ -15,6 +16,8 @@ export interface ItemDef {
   icon: string;
   /** Document : identifiant de la note de data/story.ts (c01…c40). */
   doc?: string;
+  /** Ingrédient rare : bonus appliqué au reste du service (clés FX_KEYS de gameplay/progression.ts). */
+  fx?: Record<string, number>;
 }
 
 export const docItem = (collectibleId: string) => "doc_" + collectibleId;
@@ -23,9 +26,23 @@ export const DOC_ICON: Record<CollectKind, string> = { letter: "letter", page: "
 export const KEEPSAKE_CHARS = ["renard", "canard", "lapine", "ours", "grenouille", "odette"] as const;
 export const keepsakeItem = (char: string) => "keepsake_" + char;
 
+/** Ingrédients rares de la cave (bocaux) : un bocal par jour, au plus RARE_MAX exemplaires de chaque. Bonus modestes,
+ *  du même ordre que les provisions des boutiques (data/shops.ts, CONSUMABLES), pour ne pas déséquilibrer le service. */
+export const RARE_MAX = 5;
+export const RARES: { id: string; icon: string; fx: Record<string, number> }[] = [
+  { id: "truffle", icon: "sparkle", fx: { price: 0.06 } },
+  { id: "garlic", icon: "leaf", fx: { combo: 0.08 } },
+  { id: "cheese", icon: "cheese", fx: { tip: 0.05 } },
+  { id: "saffron", icon: "flame", fx: { cookSpeed: 0.06 } },
+  { id: "honey", icon: "gift", fx: { mood: 0.08 } },
+  { id: "cider", icon: "lemon", fx: { patience: 0.06 } },
+];
+export const rareItem = (id: string) => "rare_" + id;
+
 export const ITEMS: ItemDef[] = [
   ...COLLECTIBLES.map((c): ItemDef => ({ id: docItem(c.id), kind: "document", max: 1, sub: c.kind, icon: DOC_ICON[c.kind], doc: c.id })),
   ...KEEPSAKE_CHARS.map((ch): ItemDef => ({ id: keepsakeItem(ch), kind: "keepsake", max: 1, sub: ch, icon: "gift" })),
+  ...RARES.map((r): ItemDef => ({ id: rareItem(r.id), kind: "rare", max: RARE_MAX, sub: r.id, icon: r.icon, fx: r.fx })),
 ];
 export const ITEM_BY_ID: Record<string, ItemDef> = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 

@@ -21,7 +21,8 @@ npm run check   # typecheck (src + tests + scripts) → vitest → build
 | 2 — lot 5 : inventaire et collections | ✅ Terminé et testé | 18/12/2026 | `src/systems/inventory.ts`, `src/data/items.ts` ; remplace `save.found` (migré) ; 6 collections avec récompense unique ; 9 tests unitaires |
 | 2 — lot 6 : quêtes | ✅ Terminé et testé | 18/12/2026 | `src/systems/quests.ts`, `src/data/quests.ts` ; 8 quêtes terminables (campagne simulée), carnet dans le Journal ; 7 tests unitaires + E2E `quests` (25 contrôles) |
 | 2 — lot 7 : sauvegarde v7 | ✅ Terminé et testé | 18/12/2026 | `SAVE_VERSION = 7`, archive `pixelbistro.legacy.slot.N`, champs `choices`/`found` supprimés, versions futures rejetées ; 4 tests unitaires + contrôle E2E dans `story` |
-| 2 — lots suivants | ⏳ À faire | | cave interactive |
+| 2 — lot 8 : cave interactive | ✅ Terminé et testé | 18/12/2026 | `src/systems/cellar.ts`, `src/ui/cellar.tsx` ; bocal du jour → inventaire, 6 ingrédients rares utilisables en service (bonus, 2 max), quête *Les bocaux de la cave* ; 9 tests unitaires + E2E `cellar` (19 contrôles) ; 2 défauts trouvés et corrigés (note sur la trappe, duplication à la reprise de mi-journée) |
+| 2 — lots suivants | ⏳ À faire | | voir « Tâches restantes » |
 | 3 à 9 | ⏳ À faire | | voir roadmap |
 
 ## Phase 2 / lot 1 — Maîtrise (détail)
@@ -62,6 +63,17 @@ Chaque point a été relu dans le code actuel, puis vérifié **dans le jeu** (v
 **Nouveau bug trouvé et corrigé** (révélé par la contre-épreuve d'occlusion) : dans `pickAt` (`game.ts`), n'importe quelle note dorée touchée par le rayon était prioritaire, même 1,9 m derrière un poste → viser l'évier et appuyer sur E pouvait ramasser une note au sol derrière lui. Désormais une note n'est prioritaire que si elle est dans la hitbox de l'objet touché en premier (posée sur l'îlot, une table, le passe-plat) ou à moins de 0,35 m derrière. Vérifié dans les deux sens (note derrière l'évier ignorée ; note posée sur l'îlot prioritaire).
 
 **Erreurs de test corrigées en cours de route** (pas des bugs du jeu) : la première version du contrôle « mur est de l'étage » passait pour une mauvaise raison (le joueur butait sur la table U2, pas sur le mur) ; le départ a été déplacé et le contrôle exige maintenant x ∈ [2,8 ; 2,95].
+
+## Phase 2 / lot 8 — Cave interactive (détail, 18/12/2026)
+**Règles** (`src/systems/cellar.ts`, module pur) : la trappe (visible dès le jour 15, `world.ts`) devient une vraie station (`kitchen.ts`, invite « Descendre à la cave »). Première ouverture : drapeau `cellar.open`. Chaque jour, un **bocal du jour** (rotation fixe, jamais le même deux jours de suite) peut être rangé dans l'inventaire (drapeau `cellar.jarDay`) ; étagère pleine à 5 exemplaires → refusé, le bocal reste. Pendant le service, un **ingrédient rare** peut être utilisé : retiré de l'inventaire, son bonus s'applique jusqu'à la fermeture, **2 au plus par service**.
+**Données** (`src/data/items.ts`) : nouvelle famille d'objets `rare` (`rare_truffle` prix +6 %, `rare_garlic` combos +8 %, `rare_cheese` pourboires +5 %, `rare_saffron` cuisson +6 %, `rare_honey` humeur +8 %, `rare_cider` patience +6 %). Bonus du même ordre que les provisions des boutiques, sur les clés `FX_KEYS` existantes ; `boostFx` (economy.ts) les additionne aux provisions, ce qui réutilise la reprise de mi-journée (`_midDayBoosts`).
+**Interface** (`src/ui/cellar.tsx`) : panneau par-dessus le service en pause (pas d'écran Pause), bocal du jour, liste des ingrédients avec bonus et bouton « Utiliser », bonus actifs x/2, annonces dans le panneau (bocal rangé, bonus, quête). Échap ou « Remonter » : retour au service. Tient en 1280×720 et en 390×844.
+**Quête** `cellar_jars` (*Les bocaux de la cave*) : démarre à l'ouverture ; ranger 3 bocaux différents, puis utiliser 2 ingrédients rares → 40 € + 2 réputation. La campagne simulée de `tests/quests.test.ts` la termine (9 quêtes sur 9).
+**Défauts trouvés pendant le lot (corrigés)** :
+1. Une cachette de note dorée (`NOTE_SPOTS`) est posée exactement sur la trappe : dès le jour 15, la note masquait la trappe, car les notes sont prioritaires à la visée. La trappe ne pouvait être visée de nulle part tant que la note était là. Cette cachette est retirée à partir du jour de la cave.
+2. `clearNotes()` retirait les notes de la scène mais laissait leurs zones de visée dans `kitchen.targets` (note invisible encore visable jusqu'au rafraîchissement suivant).
+3. La sauvegarde de mi-journée part de l'instantané d'avant-service mais garde les bonus actifs : un ingrédient possédé avant le service puis utilisé serait **revenu dans l'inventaire avec son bonus toujours actif** (duplication), et le bocal du jour était perdu. `keepCellar` recopie l'état réel de la cave dans cette sauvegarde (test unitaire + E2E du scénario exact).
+**Limites** : une journée ratée rend le bocal et les ingrédients utilisés (comme le reste de l'état d'avant-service). Après une reprise de mi-journée puis un échec, les ingrédients utilisés avant la sauvegarde ne sont pas rendus. La progression de quête faite pendant un service est perdue à la reprise de mi-journée (limite héritée du lot 6, toutes quêtes). La cave est un panneau, pas un lieu 3D où descendre. Pas de modèle 3D de bocal. Ingrédients rares absents de l'écran Collection (visibles dans la cave).
 
 ## Phase 2 / lot 7 — Sauvegarde v7 (détail, 18/12/2026)
 **Format** : `SAVE_VERSION = 7` (`src/core/save.ts`). La migration 6 → 7 ne fait que changer le numéro ; la réparation de `migrate` replie ensuite `choices` dans `flags` (décisions) et `found` dans `inventory` (documents), puis **supprime les deux champs** (v6 : `choices` restait en lecture seule). Aucun code de jeu ne lisait encore `save.choices`.
@@ -142,16 +154,16 @@ Déplacement 1re personne, cuisine, service, économie (stocks, fournisseurs, ma
 - `tests/e2e/story.mjs` : choix de dialogue cliqué → décision, effet annoncé, pas de double récompense, sauvegarde (en service / après journée validée), réplique suivante (12 vérifications, capture `docs/screens/story-consequence.png`).
 - `tests/e2e/relations.mjs` : palier affiché dans le vrai dialogue de boutique, bavardage et annonce de palier, remise, visiteurs récurrents, persistance (15 vérifications).
 - `tests/e2e/quests.mjs` : départ des quêtes, visite et plats via le bus, récompense et souvenir, note dorée → inventaire → étape, Journal et Collection, échec doux, bavardage en ville, persistance (25 vérifications).
+- `tests/e2e/cellar.mjs` : trappe inactive au jour 14 ; au jour 15, visée réelle (rayon, portée, murs), invite, panneau, pause sans écran Pause, bocal rangé (clic), 2 ingrédients utilisés et bonus dans les stats, plafond, Échap, mise en page 1280×720 / 390×844, reprise de mi-journée sans duplication, persistance au jour suivant (19 contrôles).
 - `tests/e2e/world.mjs` : collisions, escalier, étage, occlusion (avec contre-épreuve), priorité des notes, Tab, sprint remappable, mode tactile B (20 vérifications).
 - Les autres scripts de `tests/e2e/` (flow, interact, logic, perf, shot, tour) et `audit/*.mjs` n'ont pas été revérifiés ; ils peuvent dépendre de l'ancien menu.
 
 ## Bugs connus (confirmés, non corrigés)
 - Aucun nouveau. Voir les tâches restantes.
-- Cave visible mais non interactive.
 - Équilibrage débutant trop dur (jours 2–15).
 
 ## Tâches restantes immédiates
-1. Phase 2, suite : cave interactive (ingrédients rares dans l'inventaire) ; éventuellement un bouton « restaurer l'ancienne sauvegarde » dans le menu (`loadLegacy`).
+1. Phase 2, suite : suivi de quête et jauge de Flow dans le HUD ; ingrédients rares dans l'écran Collection ; éventuellement un bouton « restaurer l'ancienne sauvegarde » dans le menu (`loadLegacy`).
 2. Rendre `scripts/balance.ts` exécutable : `vite-node` absent de `node_modules` (le README indique `npx vite-node`). Option : ajouter `tsx` ou `vite-node` en devDependency, puis script `npm run balance`. Le script a été retiré de `package.json` pour ne pas laisser une commande cassée.
 3. Mettre à jour README et QA_REPORT (chiffres obsolètes).
 
