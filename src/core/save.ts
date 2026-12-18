@@ -13,7 +13,7 @@ import { legacyShopPoints, vendorId, SHOP_REL_GAIN } from "../gameplay/economy";
 import { cleanEcoState, newEcoState, type EcoState } from "../gameplay/economy";
 export type { EcoState };
 /** v5 (lot 6) : maîtrise. v6 (lot F) : soirée en ville (townPhase "none" | "evening"), drapeaux de dialogue et discussions. */
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 export interface EmpState { hired: boolean; level: number; mood: number; order: string; bond: number }
 export interface BoardEntry { days: number; money: number; date: string }
@@ -23,7 +23,8 @@ export interface SaveData {
   v: number; playerName: string; look: number; restaurant: string;
   day: number; money: number; rep: number; stars: Record<string, number>; fails: number; completed: number;
   // `found` (notes dorées trouvées) a été retiré (phase 2 / lot 5) : documents de `inventory`, migrés au chargement.
-  upgrades: string[]; emp: Record<string, EmpState>; seen: string[]; choices: Record<string, string>;
+  upgrades: string[]; emp: Record<string, EmpState>; seen: string[];
+  // `choices` (anciens choix de visites) a été retiré en v7 : décisions de `flags`, migrées au chargement.
   tutorialDone: boolean; endless: { unlocked: boolean; best: number; day: number; board: BoardEntry[] };
   /** Records personnels sur une journée (bilan) — ajouté sans changer de version : réparé par `migrate`. */
   records: Records;
@@ -49,7 +50,7 @@ export interface SaveData {
   /** Maîtrise : records, notes, défis, astuces, compteurs (format de gameplay/mastery.ts, réparé par deserializeMastery). */
   mastery?: SavedMastery;
   /** Drapeaux et décisions (systems/flags.ts, phase 2 / lot 3) — source unique des choix. Ajouté sans changer de
-   *  version : réparé par `deserializeFlags`, et l'ancien `choices` y est migré au chargement (champ conservé, plus écrit). */
+   *  version : réparé par `deserializeFlags`. L'ancien `choices` y est migré au chargement puis supprimé (v7). */
   flags: SavedFlags;
   /** Relations (systems/relations.ts, phase 2 / lot 4) : affinité 0–100 par personnage, commerçants compris
    *  (`vendor_<boutique>`). Ajouté sans changer de version ; les anciens `eco.rel` y sont migrés (points × 5). */
@@ -63,7 +64,7 @@ export interface SaveData {
 export function newSave(playerName = "Nouveau", look = 0): SaveData {
   return {
     v: SAVE_VERSION, playerName, look, restaurant: "Le Bistro des Lanternes", day: 1, money: 40, rep: 20, stars: {}, fails: 0, completed: 0,
-    upgrades: [], emp: {}, seen: [], choices: {}, tutorialDone: false,
+    upgrades: [], emp: {}, seen: [], tutorialDone: false,
     endless: { unlocked: false, best: 0, day: 31, board: [] }, records: newRecords(), cookbook: newCookbook(),
     eco: newEcoState(),
     townPhase: "none",
@@ -88,10 +89,16 @@ export const MIGRATIONS: Record<number, Mig> = {
   4: (d) => ({ ...d, v: 5, mastery: d.mastery ?? null }),
   // v6 : les anciennes phases « morning » / « shopfront » n'existent plus ; une partie arrêtée en boutique reprend en ville.
   5: (d) => ({ ...d, v: 6, townPhase: d.townPhase === "evening" || d.townPhase === "shopfront" ? "evening" : "none", currentShopId: undefined }),
+  // v7 : formats de la phase 2 (drapeaux, relations, inventaire, quêtes) ; `choices` et `found` disparaissent après
+  // réparation (migrés dans `flags` et `inventory` par `migrate`). Les sauvegardes antérieures sont archivées par loadSlot.
+  6: (d) => ({ ...d, v: 7 }),
 };
 
 export function migrate(raw: any): SaveData | null {
   if (!raw || typeof raw !== "object") return null;
+  // Version future (sauvegarde écrite par une version plus récente du jeu) ou invalide : rejet, pour ne jamais la
+  // rétrograder en silence (avant : acceptée telle quelle puis réécrite avec la version courante).
+  if (raw.v !== undefined && (!Number.isInteger(raw.v) || raw.v > SAVE_VERSION)) return null;
   let d = raw;
   let guard = 0;
   while ((d.v ?? 0) < SAVE_VERSION && guard++ < 20) { const m = MIGRATIONS[d.v ?? 0]; if (!m) return null; d = m(d); } // version inconnue → rejet propre
@@ -114,7 +121,8 @@ export function migrate(raw: any): SaveData | null {
   delete (out as Partial<SaveData> & { found?: unknown }).found;
   const obj = (v: unknown): Record<string, any> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, any>) : {});
   out.stars = Object.fromEntries(Object.entries(obj(d.stars)).filter(([, v]) => typeof v === "number" && v >= 0 && v <= 3));
-  out.choices = Object.fromEntries(Object.entries(obj(d.choices)).filter(([, v]) => typeof v === "string"));
+  const legacyChoices = Object.fromEntries(Object.entries(obj(d.choices)).filter(([, v]) => typeof v === "string")) as Record<string, string>;
+  delete (out as Partial<SaveData> & { choices?: unknown }).choices;
   out.emp = Object.fromEntries(Object.entries(obj(d.emp)).filter(([, e]) => e && typeof e === "object").map(([k, e]) => [k, {
     hired: !!e.hired, level: Math.max(0, Math.floor(num(e.level, 0))), mood: Math.min(1, Math.max(0, num(e.mood, 0.8))), order: typeof e.order === "string" ? e.order : "both", bond: Math.max(0, num(e.bond, 0)),
   }]));
@@ -128,7 +136,7 @@ export function migrate(raw: any): SaveData | null {
   // Maîtrise (v5)
   out.mastery = serializeMastery(deserializeMastery(d.mastery));
   // Drapeaux (phase 2 / lot 3) : état réparé, puis anciens choix de visites migrés (sans écraser une décision existante)
-  const flags = migrateLegacyChoices(deserializeFlags(d.flags), out.choices);
+  const flags = migrateLegacyChoices(deserializeFlags(d.flags), legacyChoices);
   // Quêtes (lot 6) : les personnages déjà rencontrés (visites vues) le restent, pour que leur quête démarre.
   for (const v of VISITS) if (out.seen.includes("v:" + v.id)) setFlag(flags, metFlag(v.char), true, v.day, "legacy");
   out.flags = serializeFlags(flags);
@@ -150,12 +158,37 @@ export function migrate(raw: any): SaveData | null {
 }
 
 const slotKey = (n: number) => `pixelbistro.slot.${n}`;
+/** Clé d'archive : copie brute, jamais modifiée, de la sauvegarde d'avant v7 trouvée dans l'emplacement n. */
+export const legacyKey = (n: number) => `pixelbistro.legacy.slot.${n}`;
 const read = (key: string): SaveData | null => { try { const s = localStorage.getItem(key); return s ? migrate(JSON.parse(s)) : null; } catch { return null; } };
-/** Charge un emplacement ; si la sauvegarde principale est illisible, repli sur la copie de secours (sauvegarde précédente). */
+/** Version brute d'un texte de sauvegarde (0 si absente, null si illisible). */
+const rawVersion = (text: string | null): number | null => {
+  if (!text) return null;
+  try { const o = JSON.parse(text); return o && typeof o === "object" ? (typeof o.v === "number" ? o.v : 0) : null; } catch { return null; }
+};
+/** Avant la première migration vers v7, archive le texte d'origine sous `pixelbistro.legacy.slot.N` (une seule fois :
+ *  une archive existante n'est jamais écrasée). Un échec (stockage plein) n'empêche pas le chargement. */
+function archiveLegacy(n: number, text: string | null) {
+  const v = rawVersion(text);
+  if (v === null || v >= 7) return;
+  try { if (localStorage.getItem(legacyKey(n)) === null) localStorage.setItem(legacyKey(n), text!); }
+  catch (e) { console.warn("[Pixel Bistro] archive de l'ancienne sauvegarde impossible", e); }
+}
+/** Charge un emplacement ; si la sauvegarde principale est illisible, repli sur la copie de secours (sauvegarde précédente).
+ *  Une sauvegarde d'avant v7 est d'abord archivée telle quelle, puis migrée (la réécriture en v7 se fait à la
+ *  prochaine sauvegarde du jeu). */
 export function loadSlot(n: number): SaveData | null {
   let main: string | null = null; try { main = localStorage.getItem(slotKey(n)); } catch { /* stockage indisponible */ }
-  return main === null ? null : read(slotKey(n)) ?? read(slotKey(n) + ".bak");
+  if (main === null) return null;
+  const ok = read(slotKey(n));
+  if (ok) { archiveLegacy(n, main); return ok; }
+  let bak: string | null = null; try { bak = localStorage.getItem(slotKey(n) + ".bak"); } catch { /* stockage indisponible */ }
+  const fb = read(slotKey(n) + ".bak");
+  if (fb) archiveLegacy(n, bak);
+  return fb;
 }
+/** Texte brut archivé de l'ancienne sauvegarde de l'emplacement n (null s'il n'y en a pas). */
+export function loadLegacy(n: number): string | null { try { return localStorage.getItem(legacyKey(n)); } catch { return null; } }
 /** Écrit un emplacement. La copie de secours reçoit la sauvegarde PRÉCÉDENTE valide (avant : copie identique écrite
  *  en même temps et jamais relue — elle ne protégeait de rien). */
 export function writeSlot(n: number, d: SaveData) {
@@ -166,6 +199,8 @@ export function writeSlot(n: number, d: SaveData) {
     localStorage.setItem(slotKey(n), JSON.stringify(d)); return true;
   } catch (e) { console.warn("[Pixel Bistro] sauvegarde impossible (stockage plein ou bloqué)", e); return false; }
 }
+/** Suppression demandée par le joueur : principale et copie de secours. L’archive d’avant v7 est conservée
+ *  (décision : les anciennes parties ne sont jamais effacées) ; elle reste lisible par loadLegacy. */
 export const deleteSlot = (n: number) => { try { localStorage.removeItem(slotKey(n)); localStorage.removeItem(slotKey(n) + ".bak"); } catch { /* stockage indisponible */ } };
 export const exportSave = (d: SaveData) => JSON.stringify({ game: "pixel-bistro", ...d });
 export function importSave(text: string): SaveData | null {

@@ -27,11 +27,11 @@ const q = (await p.textContent(".dialog p")) ?? "";
 check(/sauce/.test(q), "question du critique affichée : " + q.slice(0, 60));
 await p.locator(".dialog .row button", { hasText: "moutarde" }).click();
 await p.waitForTimeout(150);
-const r1 = await g(() => { const G = window.__game; return { money: G.save.money, rep: G.save.rep, dec: G.save.flags.values["decision.visit_renard3"], toast: G.toast, legacy: G.save.choices.renard3 ?? null }; });
+const r1 = await g(() => { const G = window.__game; return { money: G.save.money, rep: G.save.rep, dec: G.save.flags.values["decision.visit_renard3"], toast: G.toast, legacy: G.save.choices?.renard3 ?? null }; });
 check(r1.dec === "b", "décision enregistrée dans les drapeaux (visit_renard3 = b)");
 check(r1.money === before.money + 6 && r1.rep === before.rep, `effet de l'option b : +6 €, réputation inchangée (${before.money} → ${r1.money})`);
 check(/\+6/.test(r1.toast), "effet annoncé au joueur : " + r1.toast);
-check(r1.legacy === null, "l'ancien champ save.choices n'est plus écrit");
+check(r1.legacy === null, "v7 : l'ancien champ save.choices n'existe plus");
 check(/moutarde/i.test((await p.textContent(".dialog p")) ?? ""), "réponse du personnage affichée");
 await p.locator(".dialog .row button").last().click(); // « Suite » → fermeture
 await p.waitForTimeout(150);
@@ -63,6 +63,19 @@ await p.waitForSelector(".dialog");
 const line = (await p.textContent(".dialog p")) ?? "";
 check(/moutarde/i.test(line) && /FastFoodix/.test(line), "renard4 se souvient de la moutarde : " + line.slice(0, 70));
 await p.screenshot({ path: "docs/screens/story-consequence.png" });
+
+// 5. Sauvegarde v7 : une ancienne partie v6 (choices + found) est archivée telle quelle, migrée, puis réécrite en v7.
+const v7 = await g(async () => {
+  const { newSave, loadSlot, writeSlot, loadLegacy } = await import("/src/core/save.ts");
+  const old = { ...newSave("Ancienne"), v: 6, day: 12, money: 210, choices: { canard3: "a" }, found: ["c03"] }; delete old.flags; delete old.inventory;
+  const raw = JSON.stringify(old); localStorage.setItem("pixelbistro.slot.2", raw);
+  const s = loadSlot(2); writeSlot(2, s);
+  const again = JSON.parse(localStorage.getItem("pixelbistro.slot.2"));
+  return { archived: loadLegacy(2) === raw, v: again.v, money: again.money, choices: "choices" in again, found: "found" in again,
+    dec: again.flags.values["decision.visit_canard3"] ?? null, doc: !!again.inventory.items.doc_c03 };
+});
+check(v7.archived && v7.v === 7 && v7.money === 210 && !v7.choices && !v7.found && v7.dec === "a" && v7.doc,
+  "v7 : sauvegarde v6 archivée (pixelbistro.legacy.slot.2), migrée et réécrite " + JSON.stringify(v7));
 
 check(logs.length === 0, "aucune erreur console" + (logs.length ? " : " + logs.slice(0, 5).join(" | ") : ""));
 await b.close();

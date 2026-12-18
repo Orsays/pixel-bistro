@@ -20,7 +20,8 @@ npm run check   # typecheck (src + tests + scripts) → vitest → build
 | 2 — lot 4 : relations | ✅ Terminé et testé | 16/12/2026 | `src/systems/relations.ts` (5 paliers de la bible) ; commerçants et visiteurs récurrents dans un état unique `save.relations` ; condition et effet `rel` dans `flags.ts` ; 15 tests unitaires + E2E `relations` (15 contrôles) |
 | 2 — lot 5 : inventaire et collections | ✅ Terminé et testé | 18/12/2026 | `src/systems/inventory.ts`, `src/data/items.ts` ; remplace `save.found` (migré) ; 6 collections avec récompense unique ; 9 tests unitaires |
 | 2 — lot 6 : quêtes | ✅ Terminé et testé | 18/12/2026 | `src/systems/quests.ts`, `src/data/quests.ts` ; 8 quêtes terminables (campagne simulée), carnet dans le Journal ; 7 tests unitaires + E2E `quests` (25 contrôles) |
-| 2 — lots suivants | ⏳ À faire | | sauvegarde v7 + archive, cave interactive |
+| 2 — lot 7 : sauvegarde v7 | ✅ Terminé et testé | 18/12/2026 | `SAVE_VERSION = 7`, archive `pixelbistro.legacy.slot.N`, champs `choices`/`found` supprimés, versions futures rejetées ; 4 tests unitaires + contrôle E2E dans `story` |
+| 2 — lots suivants | ⏳ À faire | | cave interactive |
 | 3 à 9 | ⏳ À faire | | voir roadmap |
 
 ## Phase 2 / lot 1 — Maîtrise (détail)
@@ -61,6 +62,13 @@ Chaque point a été relu dans le code actuel, puis vérifié **dans le jeu** (v
 **Nouveau bug trouvé et corrigé** (révélé par la contre-épreuve d'occlusion) : dans `pickAt` (`game.ts`), n'importe quelle note dorée touchée par le rayon était prioritaire, même 1,9 m derrière un poste → viser l'évier et appuyer sur E pouvait ramasser une note au sol derrière lui. Désormais une note n'est prioritaire que si elle est dans la hitbox de l'objet touché en premier (posée sur l'îlot, une table, le passe-plat) ou à moins de 0,35 m derrière. Vérifié dans les deux sens (note derrière l'évier ignorée ; note posée sur l'îlot prioritaire).
 
 **Erreurs de test corrigées en cours de route** (pas des bugs du jeu) : la première version du contrôle « mur est de l'étage » passait pour une mauvaise raison (le joueur butait sur la table U2, pas sur le mur) ; le départ a été déplacé et le contrôle exige maintenant x ∈ [2,8 ; 2,95].
+
+## Phase 2 / lot 7 — Sauvegarde v7 (détail, 18/12/2026)
+**Format** : `SAVE_VERSION = 7` (`src/core/save.ts`). La migration 6 → 7 ne fait que changer le numéro ; la réparation de `migrate` replie ensuite `choices` dans `flags` (décisions) et `found` dans `inventory` (documents), puis **supprime les deux champs** (v6 : `choices` restait en lecture seule). Aucun code de jeu ne lisait encore `save.choices`.
+**Archive** : `loadSlot(n)` copie le texte brut d’une sauvegarde d’avant v7 sous `pixelbistro.legacy.slot.N` avant de la migrer (principale, ou copie de secours si la principale est corrompue). L’archive n’est écrite qu’une fois, jamais écrasée, et **conservée par `deleteSlot`** (décision « jamais effacées »). Si le stockage est plein, l’archivage échoue sans bloquer le chargement. Lecture : `loadLegacy(n)` (pas encore d’interface de restauration).
+**Versions futures** : une sauvegarde de version supérieure à 7 ou à version non entière est rejetée (avant : acceptée puis réécrite avec un numéro inférieur, donc rétrogradée en silence) ; `loadSlot` se replie alors sur la copie de secours.
+**Écart avec la décision initiale** : « nouvelle campagne = v7 » supposait une campagne neuve ; la nouvelle histoire n’étant pas branchée, les parties v6 sont **migrées et continuent**, l’archive servant de filet de sécurité. À revoir quand la campagne Vernelle remplacera l’ancienne.
+**Tests** : `tests/core.test.ts` (archivage unique + réécriture v7, repli sur la copie de secours v6, stockage plein, versions futures/invalides) ; `tests/flags.test.ts` et `tests/cookbook.test.ts` adaptés ; E2E `story` : `save.choices` absent + sauvegarde v6 archivée, migrée et réécrite dans un vrai navigateur.
 
 ## Phase 2 / lots 5 et 6 — Inventaire, collections, quêtes (détail, 18/12/2026)
 **Inventaire** (`src/systems/inventory.ts`, module pur) : quantités bornées par `max` du catalogue (`src/data/items.ts` : 40 documents = notes dorées, 6 souvenirs), ordre d'acquisition, nouveautés (`unseen`, effacées en quittant l'écran Collection), journal plafonné à 200. `docsFound()` remplace `save.found` partout (cuisine, livre de recettes, bilan, écran final). Migration : `found` → documents, champ supprimé de la sauvegarde ; aucune hausse de version.
@@ -125,7 +133,7 @@ Chaque point a été relu dans le code actuel, puis vérifié **dans le jeu** (v
 - E2E Playwright : non exécutés.
 
 ## Systèmes fonctionnels (hérités, à préserver)
-Déplacement 1re personne, cuisine, service, économie (stocks, fournisseurs, marchandage), employés, ville + 6 boutiques, moteur de dialogues, sauvegarde v6 + migrations, audio, rendu pixel. Détails : `PROJECT_AUDIT.md` §3.
+Déplacement 1re personne, cuisine, service, économie (stocks, fournisseurs, marchandage), employés, ville + 6 boutiques, moteur de dialogues, sauvegarde v7 + migrations et archive, audio, rendu pixel. Détails : `PROJECT_AUDIT.md` §3.
 
 ## Parcours navigateur (E2E)
 `npm run e2e` (`scripts/e2e.mjs`) démarre Vite sur un port libre, lance chaque parcours avec `E2E_URL`, puis arrête le serveur. Stable 3 fois sur 3 le 16/12/2026.
@@ -143,7 +151,7 @@ Déplacement 1re personne, cuisine, service, économie (stocks, fournisseurs, ma
 - Équilibrage débutant trop dur (jours 2–15).
 
 ## Tâches restantes immédiates
-1. Phase 2, suite : sauvegarde v7 + archive `pixelbistro.legacy.slot.N`, puis cave interactive (ingrédients rares dans l'inventaire).
+1. Phase 2, suite : cave interactive (ingrédients rares dans l'inventaire) ; éventuellement un bouton « restaurer l'ancienne sauvegarde » dans le menu (`loadLegacy`).
 2. Rendre `scripts/balance.ts` exécutable : `vite-node` absent de `node_modules` (le README indique `npx vite-node`). Option : ajouter `tsx` ou `vite-node` en devDependency, puis script `npm run balance`. Le script a été retiré de `package.json` pour ne pas laisser une commande cassée.
 3. Mettre à jour README et QA_REPORT (chiffres obsolètes).
 
@@ -151,6 +159,6 @@ Déplacement 1re personne, cuisine, service, économie (stocks, fournisseurs, ma
 - Stack conservée (Vite, TS, React, Three.js).
 - Nouveaux systèmes en modules purs testables, branchés finement dans `game.ts`.
 - Personnages humains stylisés (le monde contemporain exclut les animaux anthropomorphes) ; le rig existant est réutilisé.
-- Nouvelle campagne = sauvegarde v7 ; les parties v6 sont archivées (`pixelbistro.legacy.slot.N`), jamais effacées.
+- Sauvegarde v7 : les parties d'avant v7 sont archivées (`pixelbistro.legacy.slot.N`), jamais effacées ; en attendant la nouvelle campagne, elles sont migrées et continuent (voir lot 7).
 - Identité (phase 1) : ville **Vernelle**, restaurant **Le Comptoir des Saules**, ancien propriétaire **Lucien Ferrand** (grand-père, vivant), antagoniste **Adrien Vasseur**, mystère du **Pacte des Saules** (1987). Résumé dans `GAME_DESIGN_BIBLE.md` §12.
 - Le contenu de l'ancien jeu (Marmitonville, animaux) reste dans le code tant que la nouvelle campagne n'est pas branchée : le jeu reste jouable entre-temps.

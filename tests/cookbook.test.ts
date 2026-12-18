@@ -89,11 +89,11 @@ describe("livre : statistiques, épingles, sauvegarde", () => {
     expect(b.stats).toEqual({ burger: { n: 2, best: 1 } }); expect(b.pins).toEqual(["burger", "fries", "cola"]);
     expect(cleanCookbook("???")).toEqual(newCookbook());
   });
-  it("une sauvegarde v2 (avant le livre) se charge en v6 avec un livre vide, sans rien perdre", () => {
-    expect(SAVE_VERSION).toBe(6);
+  it("une sauvegarde v2 (avant le livre) se charge en v7 avec un livre vide, sans rien perdre", () => {
+    expect(SAVE_VERSION).toBe(7);
     const v2: any = { ...newSave("Ancienne"), v: 2, day: 9, money: 321, found: ["c01"] }; delete v2.cookbook;
     const s = migrate(v2)!;
-    expect(s.v).toBe(6); expect(s.cookbook).toEqual(newCookbook()); expect([s.day, s.money, s.playerName, s.inventory.order]).toEqual([9, 321, "Ancienne", ["doc_c01"]]);
+    expect(s.v).toBe(SAVE_VERSION); expect(s.cookbook).toEqual(newCookbook()); expect([s.day, s.money, s.playerName, s.inventory.order]).toEqual([9, 321, "Ancienne", ["doc_c01"]]);
   });
   it("aller-retour JSON v3 : statistiques et épingles conservées", () => {
     const s = newSave("A"); recordServed(s.cookbook, "taco", 0.8); togglePin(s.cookbook, "taco");

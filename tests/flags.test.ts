@@ -94,10 +94,10 @@ describe("sauvegarde des drapeaux", () => {
     expect(getDecision(s, visitDecisionId("canard3"))).toBe("a");
   });
   it("une sauvegarde v6 sans `flags` est migrée au chargement (choix conservés)", () => {
-    const old: any = { ...newSave("A", 0), choices: { ours3: "b" } }; delete old.flags;
+    const old: any = { ...newSave("A", 0), v: 6, choices: { ours3: "b" } }; delete old.flags;
     const m = migrate(JSON.parse(JSON.stringify(old)))!;
     expect(getDecision(m.flags, "visit_ours3")).toBe("b");
-    expect(m.choices).toEqual({ ours3: "b" }); // conservé tel quel (lecture seule)
+    expect(m.v).toBe(7); expect((m as any).choices).toBeUndefined(); // v7 : champ supprimé après migration
   });
 });
 

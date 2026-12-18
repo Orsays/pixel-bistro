@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { migrate, newSave, SAVE_VERSION, importSave, exportSave, writeSlot, loadSlot, deleteSlot } from "../src/core/save";
+import { migrate, newSave, SAVE_VERSION, importSave, exportSave, writeSlot, loadSlot, deleteSlot, loadLegacy, legacyKey } from "../src/core/save";
 import { computeStats, orderTotal, computeTip, unlockedRecipes, activeTables, buyUpgrade, upgradeState, empSpeed, hireEmployee, upgradeEmployee } from "../src/gameplay/progression";
 import { RECIPE_BY_ID } from "../src/data/recipes";
 import { dayDef } from "../src/data/days";
@@ -39,11 +39,40 @@ describe("sauvegarde : robustesse", () => {
     mem.set("pixelbistro.slot.1", "{corrompu"); expect(loadSlot(1)!.money).toBe(10);
     deleteSlot(1); expect(mem.has("pixelbistro.slot.1.bak")).toBe(false); expect(loadSlot(1)).toBeNull();
   });
+  it("v7 : une sauvegarde v6 est archivée telle quelle (une seule fois), migrée, puis réécrite en v7", () => {
+    mem.clear();
+    const old: any = { ...newSave("Léa"), v: 6, money: 123, choices: { ours3: "b" }, found: ["c01"] }; delete old.inventory; delete old.flags;
+    const raw = JSON.stringify(old); mem.set("pixelbistro.slot.2", raw);
+    const s = loadSlot(2)!;
+    expect(s.v).toBe(SAVE_VERSION); expect(s.money).toBe(123); expect((s as any).choices).toBeUndefined(); expect((s as any).found).toBeUndefined();
+    expect(loadLegacy(2)).toBe(raw); expect(mem.get(legacyKey(2))).toBe(raw);
+    writeSlot(2, s); expect(JSON.parse(mem.get("pixelbistro.slot.2")!).v).toBe(7);
+    // L'archive n'est jamais écrasée, et une sauvegarde déjà en v7 n'en crée pas.
+    mem.set("pixelbistro.slot.2", JSON.stringify({ ...old, money: 5 })); loadSlot(2); expect(loadLegacy(2)).toBe(raw);
+    writeSlot(3, newSave("B")); loadSlot(3); expect(loadLegacy(3)).toBeNull();
+    deleteSlot(2); expect(loadSlot(2)).toBeNull(); expect(loadLegacy(2)).toBe(raw); // archive jamais effacée
+  });
+  it("v7 : principale corrompue et secours en v6 → le secours est archivé et chargé", () => {
+    mem.clear(); const bak = JSON.stringify({ ...newSave("C"), v: 6, money: 9 });
+    mem.set("pixelbistro.slot.1", "{corrompu"); mem.set("pixelbistro.slot.1.bak", bak);
+    expect(loadSlot(1)!.money).toBe(9); expect(loadLegacy(1)).toBe(bak);
+  });
+  it("v7 : un archivage qui échoue (stockage plein) n'empêche pas le chargement", () => {
+    mem.clear(); mem.set("pixelbistro.slot.1", JSON.stringify({ ...newSave("D"), v: 5, money: 7 }));
+    const ls = (globalThis as any).localStorage, set = ls.setItem; ls.setItem = () => { throw new Error("plein"); };
+    try { expect(loadSlot(1)!.money).toBe(7); } finally { ls.setItem = set; }
+    expect(loadLegacy(1)).toBeNull();
+  });
+  it("rejette une sauvegarde de version future ou invalide (pas de rétrogradation silencieuse)", () => {
+    expect(migrate({ ...newSave("E"), v: SAVE_VERSION + 1 })).toBeNull();
+    expect(migrate({ ...newSave("E"), v: 6.5 })).toBeNull();
+    expect(migrate({ ...newSave("E"), v: "7" })).toBeNull();
+  });
 });
 
 describe("sauvegarde", () => {
   it("migre une sauvegarde v0 vers la version courante", () => {
-    const s = migrate({ day: 5, money: 100, playerName: "A" })!; expect(s.v).toBe(SAVE_VERSION); expect(s.choices).toEqual({}); expect(s.endless.unlocked).toBe(false);
+    const s = migrate({ day: 5, money: 100, playerName: "A" })!; expect(s.v).toBe(SAVE_VERSION); expect((s as any).choices).toBeUndefined(); expect(s.endless.unlocked).toBe(false);
   });
   it("rejette les données corrompues", () => { expect(migrate(null)).toBeNull(); expect(migrate({ foo: 1 })).toBeNull(); expect(importSave("{pas du json")).toBeNull(); expect(importSave('{"game":"autre"}')).toBeNull(); });
   it("export/import aller-retour", () => { const s = newSave("Zoé"); s.money = 77; const r = importSave(exportSave(s))!; expect(r.money).toBe(77); expect(r.playerName).toBe("Zoé"); });
