@@ -23,6 +23,7 @@ npm run check   # typecheck (src + tests + scripts) → vitest → build
 | 2 — lot 7 : sauvegarde v7 | ✅ Terminé et testé | 18/12/2026 | `SAVE_VERSION = 7`, archive `pixelbistro.legacy.slot.N`, champs `choices`/`found` supprimés, versions futures rejetées ; 4 tests unitaires + contrôle E2E dans `story` |
 | 2 — lot 8 : cave interactive | ✅ Terminé et testé | 18/12/2026 | `src/systems/cellar.ts`, `src/ui/cellar.tsx` ; bocal du jour → inventaire, 6 ingrédients rares utilisables en service (bonus, 2 max), quête *Les bocaux de la cave* ; 9 tests unitaires + E2E `cellar` (19 contrôles) ; 2 défauts trouvés et corrigés (note sur la trappe, duplication à la reprise de mi-journée) |
 | 2 — lot 9 : HUD quêtes et Flow | ✅ Terminé et testé | 18/12/2026 | `src/ui/hudTrack.tsx` : jauge de Flow + quête suivie sous l'ardoise ; suivi choisi dans le Journal ou touche J ; 5 tests unitaires + E2E `hud` (17 contrôles) ; défaut corrigé : touche V (sauvegarde de mi-journée) jamais transmise |
+| 2 — lot 10 : `npm run balance` | ✅ Réparé et testé | 18/12/2026 | `src/gameplay/balanceSim.ts` (module pur) + `scripts/run-ts.mjs` (Vite, sans dépendance) ; quêtes, maîtrise et cave simulées avec le vrai code ; 6 tests ; `docs/BALANCE.md` régénéré |
 | 2 — lots suivants | ⏳ À faire | | voir « Tâches restantes » |
 | 3 à 9 | ⏳ À faire | | voir roadmap |
 
@@ -64,6 +65,14 @@ Chaque point a été relu dans le code actuel, puis vérifié **dans le jeu** (v
 **Nouveau bug trouvé et corrigé** (révélé par la contre-épreuve d'occlusion) : dans `pickAt` (`game.ts`), n'importe quelle note dorée touchée par le rayon était prioritaire, même 1,9 m derrière un poste → viser l'évier et appuyer sur E pouvait ramasser une note au sol derrière lui. Désormais une note n'est prioritaire que si elle est dans la hitbox de l'objet touché en premier (posée sur l'îlot, une table, le passe-plat) ou à moins de 0,35 m derrière. Vérifié dans les deux sens (note derrière l'évier ignorée ; note posée sur l'îlot prioritaire).
 
 **Erreurs de test corrigées en cours de route** (pas des bugs du jeu) : la première version du contrôle « mur est de l'étage » passait pour une mauvaise raison (le joueur butait sur la table U2, pas sur le mur) ; le départ a été déplacé et le contrôle exige maintenant x ∈ [2,8 ; 2,95].
+
+## Phase 2 / lot 10 — Simulateur d'équilibrage réparé (détail, 18/12/2026)
+**Pourquoi il ne marchait pas** : (1) aucun lanceur TypeScript (`vite-node` absent) ; (2) même lancé, il plantait : `let fails = 0` était déclaré **en fin de fichier** alors que `run()` l'utilisait avant (erreur TDZ), et ce compteur était partagé entre les joueurs virtuels.
+**Réparation** : modèle déplacé dans `src/gameplay/balanceSim.ts` (module pur, vérifié par `tsc` et `tests/balance.test.ts`, 6 tests) ; `scripts/balance.ts` n'écrit plus que le rapport ; `scripts/run-ts.mjs` charge un script TS avec Vite (déjà installé). `npm run balance` → `docs/BALANCE.md` en ~2 s. Les formules de débit d'origine sont conservées : sans bonus, on retrouve exactement les chiffres de l'ancien rapport (débutant 12 jours manqués, moyen 1, confirmé 0).
+**Nouveau** : quêtes et collections, maîtrise (Flow + défis) et cave simulées avec le vrai code du jeu ; comparaison sans/avec bonus, part de chaque bonus, détail jour par jour 2–15.
+**Résultats (modèle, jours 2 à 15)** : débutant **12 jours manqués sur 14 → 7** avec les bonus ; moyen 1 → 0 ; confirmé 0 → 0. L'essentiel du gain vient des **défis de maîtrise** (« Service éclair » au jour 5 : cuisson +5 %), puis de la cave au jour 15 ; les quêtes rapportent 560 € sur 30 jours mais trop tard et trop peu pour changer les jours 2–15 du débutant (35 € au jour 7, 40 € au jour 13). Avec les bonus, le débutant manque encore le jour 2 et les jours 5 à 10 : l’objectif monte de 1 client par jour, ses servis d’environ 0,7 par jour sur cette période.
+**Défauts de ma première version, corrigés avant commit** : attente client fixée à 25 s et aucun plat brûlé (défis validés trop tôt, effet « Flow » surestimé : 12 → 6) ; desserts et boissons jamais servis (quête *Le dessert de Petite Grenouille* impossible dans la simulation).
+**Limites** : modèle analytique **non calibré** sur des parties réelles ; part de commandes parfaites (50/70/85 %) et plats brûlés (30 % des commandes ratées) = hypothèses ; un jour manqué n'est pas rejoué (la simulation passe au suivant) ; provisions des boutiques, marchandage et visites à choix non simulés.
 
 ## Phase 2 / lot 9 — Quête suivie et jauge de Flow dans le HUD (détail, 18/12/2026)
 **Affichage** (`src/ui/hudTrack.tsx`, styles en fin de `hud.css`) : colonne gauche `.hleft` = ardoise d'état + **jauge de Flow** + **quête suivie**. Rien n'est ajouté au centre (objectif, mission) ni à droite (tickets) ; vérifié sans chevauchement en 1280×720 et 844×390 (version compacte sous 520 px de haut : textes d'aide masqués).
@@ -171,11 +180,11 @@ Déplacement 1re personne, cuisine, service, économie (stocks, fournisseurs, ma
 
 ## Bugs connus (confirmés, non corrigés)
 - Aucun nouveau. Voir les tâches restantes.
-- Équilibrage débutant trop dur (jours 2–15).
+- Équilibrage débutant trop dur (jours 2–15) : mesuré par `npm run balance` — 12 jours manqués sur 14 sans bonus, 7 avec quêtes, maîtrise et cave (modèle non calibré).
 
 ## Tâches restantes immédiates
 1. Phase 2, suite : garder la progression des quêtes à la reprise de mi-journée ; ingrédients rares dans l'écran Collection ; éventuellement un bouton « restaurer l'ancienne sauvegarde » dans le menu (`loadLegacy`).
-2. Rendre `scripts/balance.ts` exécutable : `vite-node` absent de `node_modules` (le README indique `npx vite-node`). Option : ajouter `tsx` ou `vite-node` en devDependency, puis script `npm run balance`. Le script a été retiré de `package.json` pour ne pas laisser une commande cassée.
+2. ~~Rendre `scripts/balance.ts` exécutable~~ (fait, lot 10). Suite : rééquilibrer les jours 2 et 5–10 du débutant d'après `docs/BALANCE.md`, puis vérifier en partie réelle. Ancienne note : : `vite-node` absent de `node_modules` (le README indique `npx vite-node`). Option : ajouter `tsx` ou `vite-node` en devDependency, puis script `npm run balance`. Le script a été retiré de `package.json` pour ne pas laisser une commande cassée.
 3. Mettre à jour README et QA_REPORT (chiffres obsolètes).
 
 ## Décisions importantes

@@ -14,7 +14,7 @@ npm run build      # produit dist/index.html (fichier unique, autonome)
 npm run check      # vérification TypeScript (src + tests + scripts), tests unitaires, build
 npm run e2e        # parcours navigateur Playwright (démarre et arrête son propre serveur) -> docs/screens/
 npm run e2e -- play   # un seul parcours (play = menu -> jour 1 -> burger servi ; mastery = maîtrise ; world = collisions, escalier, visée, tactile B ; story = choix et conséquences ; cellar = cave interactive ; hud = quête suivie et Flow ; relations = paliers, boutiques, visiteurs ; quests = quêtes, inventaire, collections)
-# Simulateur d'équilibrage (scripts/balance.ts) : temporairement indisponible, vite-node absent (voir docs/DEVELOPMENT_PROGRESS.md)
+npm run balance  # simulateur d'équilibrage → docs/BALANCE.md (jours manqués par profil, avec/sans quêtes, maîtrise, cave)
 ```
 WebGL2 est requis (message clair sinon).
 

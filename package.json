@@ -10,7 +10,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.check.json",
     "check": "npm run typecheck && npm run test && npm run build",
-    "e2e": "node scripts/e2e.mjs"
+    "e2e": "node scripts/e2e.mjs",
+    "balance": "node scripts/run-ts.mjs scripts/balance.ts"
   },
   "dependencies": {
     "@fontsource/pixelify-sans": "^5.3.1",
