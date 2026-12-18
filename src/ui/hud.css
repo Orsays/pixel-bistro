@@ -191,3 +191,30 @@
   .hb-slot { width:38px; height:38px; } .hb-slot .ico { width:24px; height:24px; } .hb-plates { width:36px; height:36px; } .hb-plates .ico { width:22px; height:22px; }
   .tutorial { bottom:84px; }
 }
+
+/* --- colonne gauche (lot 9) : ardoise d'état, jauge de Flow, quête suivie ------------- */
+.hleft { position:absolute; left:12px; top:12px; display:flex; flex-direction:column; align-items:stretch; gap:6px; width:clamp(168px, 17em, 230px); }
+.hleft .hstatus { position:relative; left:auto; top:auto; }
+.hflow { display:grid; grid-template-columns:auto 1fr; align-items:center; column-gap:6px; row-gap:2px; padding:4px 8px; }
+.hf-lbl { display:flex; align-items:center; gap:3px; font-weight:700; color:var(--teal); text-transform:uppercase; font-size:.8em; letter-spacing:.5px; }
+.hf-bar { position:relative; height:10px; border:2px solid var(--line); border-radius:3px; background:var(--sand); box-sizing:border-box; }
+.hf-bar i { display:block; height:100%; background:var(--mint); transition:width .25s linear; }
+.hf-bar em { position:absolute; top:-4px; bottom:-4px; width:2px; margin-left:-1px; background:var(--line); }
+.hf-note { grid-column:1 / -1; color:var(--cocoa); font-size:.8em; }
+.hflow.on { background:linear-gradient(180deg, #fff6c8, var(--paper)); border-color:var(--warmDark); animation:hflowOn 1.6s ease-in-out infinite; }
+.hflow.on .hf-lbl { color:var(--warmDark); } .hflow.on .hf-bar i { background:var(--mustard); }
+@keyframes hflowOn { 50% { box-shadow:var(--bevel), var(--drop), 0 0 0 3px rgba(240,190,60,.55); } }
+.hquest { pointer-events:auto; display:flex; flex-direction:column; align-items:stretch; gap:3px; padding:5px 8px; text-align:left; font:inherit; color:inherit; cursor:default; }
+.hquest.many { cursor:pointer; } .hquest.many:hover { border-color:var(--teal); } .hquest:disabled { opacity:1; }
+.hq-head { display:flex; align-items:center; gap:4px; } .hq-head b { flex:1; color:var(--cocoa); font-size:.92em; line-height:1.1; }
+.hq-head small { color:var(--teal); font-size:.75em; white-space:nowrap; } .hq-head .ico { width:1em; height:1em; flex:none; }
+.hq-text { font-size:.8em; color:var(--ink); opacity:.9; }
+.hq-goal { display:flex; align-items:center; gap:5px; font-size:.8em; } .hq-goal b { min-width:2.6em; text-align:right; color:var(--cocoa); }
+.hq-goal .ico { width:1em; height:1em; } .hq-goal.ok b { color:var(--teal); }
+.hq-bar { flex:1; height:7px; border:2px solid var(--line); border-radius:3px; background:var(--sand); overflow:hidden; box-sizing:border-box; }
+.hq-bar i { display:block; height:100%; background:var(--teal); transition:width .3s steps(6); } .hq-goal.ok .hq-bar i { background:var(--mint); }
+@media (prefers-reduced-motion:reduce) { .hflow.on { animation:none; box-shadow:var(--bevel), var(--drop), 0 0 0 3px rgba(240,190,60,.55); } }
+@media (max-height:520px) {
+  .hleft { width:clamp(150px, 15em, 200px); gap:3px; }
+  .hq-text, .hf-note { display:none; }
+}

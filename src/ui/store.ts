@@ -17,7 +17,13 @@ export interface Hud {
   tickets: Ticket[]; ticketsOpen: boolean; ticketSel: number; hands: number; held: { icon: string; label: string }[]; active: number; plates: number; prompt: string; promptAlt: string; pinsOpen: boolean; pins: string[]; toast: string; toastKey: number; toastIcon: string;
   event: string; eventIcon: string; tutorial: { step: number; text: string } | null; running: boolean; fps: number; empMood: Record<string, number>; caption: string; endless: boolean;
   starsRep: number;
+  /** Quête suivie (lot 9) : étape en cours et avancement de chaque objectif ; null hors campagne ou sans quête active. */
+  quest: HudQuest | null;
+  /** Jauge de Flow (lot 9) : niveau 0–1, seuils d'entrée/sortie, Flow actif, série parfaite, pourboire bonus. */
+  flow: HudFlow | null;
 }
+export interface HudQuest { id: string; stepId: string; step: number; steps: number; goals: { have: number; need: number }[]; pinned: boolean; count: number }
+export interface HudFlow { meter: number; enter: number; exit: number; active: boolean; chain: number; bonus: number }
 /**
  * Élément flottant éphémère au-dessus du jeu (lot 3) : texte qui monte (« +12 € »), pièce qui vole en arc vers l'argent,
  * tampon (« Parfait ! ») près des tickets. x, y en pixels écran ; dx, dy = trajet de la pièce ; delay en secondes.
@@ -73,7 +79,7 @@ export interface UIState {
   /** Éléments flottants (texte, pièces, tampons), poussés immédiatement par le jeu, retirés après leur animation. */
   floats: Floater[];
 }
-export const emptyHud = (): Hud => ({ money: 0, rep: 0, day: 1, clock: "10:00", frac: 0, goal: 0, served: 0, mission: "", missionDone: false, missionCur: 0, missionTarget: 1, missionFailed: false, missionPct: false, missionReward: 0, tickets: [], ticketsOpen: false, ticketSel: -1, hands: 1, held: [], active: 0, plates: 0, prompt: "", promptAlt: "", pinsOpen: false, pins: [], toast: "", toastKey: 0, toastIcon: "", event: "", eventIcon: "", tutorial: null, running: false, fps: 60, empMood: {}, caption: "", endless: false, starsRep: 1 });
+export const emptyHud = (): Hud => ({ quest: null, flow: null, money: 0, rep: 0, day: 1, clock: "10:00", frac: 0, goal: 0, served: 0, mission: "", missionDone: false, missionCur: 0, missionTarget: 1, missionFailed: false, missionPct: false, missionReward: 0, tickets: [], ticketsOpen: false, ticketSel: -1, hands: 1, held: [], active: 0, plates: 0, prompt: "", promptAlt: "", pinsOpen: false, pins: [], toast: "", toastKey: 0, toastIcon: "", event: "", eventIcon: "", tutorial: null, running: false, fps: 60, empMood: {}, caption: "", endless: false, starsRep: 1 });
 
 let state: UIState = { screen: "boot", paused: false, hud: emptyHud(), dialog: null, cellar: null, shopDialog: null, town: null, catalog: null, cine: null, dayEnd: null, lockHint: false, rev: 0, fact: null, touchActive: false, lockPaused: false, crash: null, floats: [] };
 const subs = new Set<() => void>();

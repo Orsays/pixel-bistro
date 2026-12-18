@@ -122,6 +122,35 @@ export function notifyQuests(s: QuestState, ev: QuestEvent, ctx: QuestCtx, defs:
 export const activeQuests = (s: QuestState, defs: readonly QuestDef[]) => defs.filter((d) => s.q[d.id]?.status === "active");
 export const doneQuests = (s: QuestState, defs: readonly QuestDef[]) => defs.filter((d) => s.q[d.id]?.status === "done");
 
+// ----------------------------------------------------------------------------------------------- suivi (HUD, lot 9)
+/** Drapeau de la quête suivie choisie par le joueur (Journal ou clic sur la carte du HUD). */
+export const TRACKED_FLAG = "hud.tracked_quest";
+/** Avancement de l'étape en cours, de 0 à 1 (moyenne des objectifs). */
+export function stepRatio(def: QuestDef, p: QuestProgress, ctx: QuestCtx): number {
+  const step = def.steps[p.step]; if (!step || !step.goals.length) return 0;
+  return step.goals.reduce((a, g, i) => { const v = goalValue(g, p, i, ctx); return a + v.have / Math.max(1, v.need); }, 0) / step.goals.length;
+}
+/** Quête affichée dans le HUD : celle choisie par le joueur si elle est encore active, sinon la plus avancée
+ *  (étape en cours la plus remplie ; à égalité, la plus ancienne). */
+export function pickTracked(s: QuestState, defs: readonly QuestDef[], ctx: QuestCtx, pinned?: unknown): QuestDef | null {
+  const act = activeQuests(s, defs);
+  if (!act.length) return null;
+  const chosen = typeof pinned === "string" ? act.find((d) => d.id === pinned) : undefined;
+  if (chosen) return chosen;
+  let best = act[0], bestR = -1;
+  for (const d of act) {
+    const p = s.q[d.id], r = stepRatio(d, p, ctx);
+    if (r > bestR + 1e-9 || (Math.abs(r - bestR) <= 1e-9 && p.started < s.q[best.id].started)) { best = d; bestR = r; }
+  }
+  return best;
+}
+/** Quête active suivante (après `current`, en boucle) : clic sur la carte du HUD. */
+export function nextTracked(s: QuestState, defs: readonly QuestDef[], current?: string): string | null {
+  const act = activeQuests(s, defs); if (!act.length) return null;
+  const i = act.findIndex((d) => d.id === current);
+  return act[(i + 1) % act.length].id;
+}
+
 // ----------------------------------------------------------------------------------------------- sauvegarde
 const int = (v: unknown, min = 0) => (typeof v === "number" && Number.isFinite(v) ? Math.max(min, Math.floor(v)) : min);
 /** Répare un état chargé contre les définitions : quêtes inconnues retirées, étape bornée, compteurs recalés. */

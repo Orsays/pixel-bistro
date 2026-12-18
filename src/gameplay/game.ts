@@ -36,17 +36,16 @@ import type { Floater } from "../ui/store";
 // Soirée en ville et boutiques (lot F)
 import { TownController } from "./town";
 import { deliver, consumeBoosts, boostFx } from "./economy";
-import { decide, applyEffects } from "../systems/flags";
+import { decide, applyEffects, getFlag, setFlag } from "../systems/flags";
 import { visitDecision, visitLineKey, VISIT_CHOICE_EFFECTS, VISIT_REL_GAIN } from "../data/consequences";
 import { gain } from "../systems/relations";
 import { addItem, hasItem, countItem, docsFound, keepDocuments, claimCollections } from "../systems/inventory";
 import { docItem, ITEM_BY_ID, RARE_MAX } from "../data/items";
 import { cellarAvailable, keepCellar, openCellar, takeJar, useRare, jarOfDay, jarTaken, raresOwned, RARE_USE_MAX } from "../systems/cellar";
-import { notifyQuests, refreshQuests, type QuestEvent, type QuestNews } from "../systems/quests";
+import { notifyQuests, refreshQuests, pickTracked, nextTracked, goalValue, activeQuests, TRACKED_FLAG, type QuestEvent, type QuestNews } from "../systems/quests";
 import { QUESTS, metFlag } from "../data/quests";
-import { setFlag } from "../systems/flags";
 // Maîtrise (Lot 6)
-import { emptyMastery, beginService, recordOrder, tickFlow, endService, checkTipUnlocks, serializeMastery, deserializeMastery, type MasteryState, type ChallengeType, type TipContext } from "./mastery";
+import { FLOW_CFG, FLOW_TIP_BONUS, emptyMastery, beginService, recordOrder, tickFlow, endService, checkTipUnlocks, serializeMastery, deserializeMastery, type MasteryState, type ChallengeType, type TipContext } from "./mastery";
 
 // Points de vue du mode tactile B : layout.NAV_NODES (données pures, testées : nœuds libres, tout est à portée).
 const NODES = L.NAV_NODES;
@@ -1055,6 +1054,7 @@ export class Game {
     if (input.take("drop")) { if (this.held.length) { const it = this.held.splice(Math.min(this.active, this.held.length - 1), 1)[0]; if (it.type === "plate") { this.plates++; this.world.setPlates(this.plates); } else if (it.type === "dirty") this.kitchen.sinkQueue += it.parts?.length ?? 1; /* avant : assiettes sales perdues */ this.active = Math.max(0, this.held.length - 1); this.renderHeld(); audio.sfx("trash"); } }
     this.bookKey(dt);
     if (input.take("saveMidDay")) { this.saveMidDay(); }
+    if (input.take("quest")) this.cycleTrackedQuest(); // PC : souris capturée, la carte du HUD ne se clique pas (lot 9)
     if (input.take("tickets")) this.toggleTickets(); // avant : ui.set({}) — Tab ne faisait rien
     // Vue tickets ouverte : molette / Q / R parcourent les tickets au lieu des objets en main.
     if (this.ticketsOpen) {
@@ -1134,6 +1134,29 @@ export class Game {
     const o = this.view.off; o.yaw = Math.max(-0.7, Math.min(0.7, o.yaw - look.x * 0.004)); o.pitch = Math.max(-0.4, Math.min(0.4, o.pitch - look.y * 0.004));
   }
 
+  /** Quête suivie affichée dans le HUD (lot 9). Hors campagne (mode infini) : rien. */
+  hudQuest(): Hud["quest"] {
+    if (!this.save || this.endless) return null;
+    const s = this.save, pinned = getFlag(s.flags, TRACKED_FLAG), def = pickTracked(s.quests, QUESTS, s, pinned);
+    if (!def) return null;
+    const p = s.quests.q[def.id], step = def.steps[p.step];
+    return { id: def.id, stepId: step.id, step: p.step, steps: def.steps.length, goals: step.goals.map((g, i) => goalValue(g, p, i, s)), pinned: pinned === def.id, count: activeQuests(s.quests, QUESTS).length };
+  }
+  hudFlow(): Hud["flow"] {
+    const f = this.mastery?.flow; if (!f) return null;
+    return { meter: Math.max(0, Math.min(1, f.meter)), enter: FLOW_CFG.enter, exit: FLOW_CFG.exit, active: f.active, chain: this.mastery.chain.current, bonus: FLOW_TIP_BONUS };
+  }
+  /** Choisit la quête suivie (Journal) ; `null` : retour au choix automatique (la plus avancée). */
+  trackQuest(id: string | null) {
+    if (!this.save) return;
+    if (id === null) { delete this.save.flags.values[TRACKED_FLAG]; } else setFlag(this.save.flags, TRACKED_FLAG, id, this.save.day, "hud");
+    this.pushHud();
+  }
+  /** Carte du HUD cliquée : passe à la quête active suivante. */
+  cycleTrackedQuest() {
+    const cur = this.hudQuest()?.id, next = nextTracked(this.save.quests, QUESTS, cur);
+    if (next && next !== cur) { this.trackQuest(next); audio.sfx("place"); }
+  }
   private pushHud() {
     const d = this.def, hr = d.hour0 + this.frac * (d.hour1 - d.hour0), hh = Math.floor(hr), mm = Math.floor((hr - hh) * 60 / 10) * 10;
     const m = d.mission; const mp = this.missionProgress();
@@ -1147,6 +1170,7 @@ export class Game {
       promptAlt: (() => { const rm = this.removable(this.target); const top = rm?.item?.parts?.at(-1); return top ? t("ui.removeTop", { n: t("ing." + top.split(":")[0]) }) : ""; })(), toast: this.toastT > 0 ? this.toast : "", toastIcon: this.toastIcon, toastKey: this.toastKey, event: this.eventT > 0 ? this.eventMsg : "", eventIcon: this.eventIcon,
       tutorial: this.tut.on ? { step: this.tut.step, text: t("tut." + this.tut.step) } : null, running: this.phase === "running", fps: this.fpsShown,
       empMood: Object.fromEntries(Object.entries(this.save.emp).map(([k, v]) => [k, v.mood])), caption: "", endless: this.endless, starsRep: starsFromRep(this.save.rep),
+      quest: this.hudQuest(), flow: this.hudFlow(),
     };
     ui.set({ hud });
   }

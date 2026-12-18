@@ -76,3 +76,4 @@ button, select, input, label { pointer-events:auto; font-family:inherit; }
 .rotate span .ico { width:72px; height:72px; } .fsbtn { display:grid; place-items:center; padding:0; } .fsbtn .ico { width:22px; height:22px; }
 @media (max-height:520px) { .panel { padding:10px 14px; } .logo span { font-size:36px; } .logo h1 { font-size:36px; } }
 @media (prefers-reduced-motion: reduce) { * { animation:none !important; } }
+.btn.small.on { background:var(--sage); } .track-hint { opacity:.8; font-size:13px; margin:0 0 4px; } /* Journal : quête suivie (lot 9) */

@@ -10,7 +10,8 @@ import { EMPLOYEES } from "../data/employees";
 import { COLLECTIBLES, VISITS, lanternsLit, keyLanternsLit } from "../data/story";
 import { docsFound, markSeen, hasItem, collectionProgress } from "../systems/inventory";
 import { DOC_ICON, docItem, COLLECTIONS, KEEPSAKE_CHARS, keepsakeItem } from "../data/items";
-import { activeQuests, doneQuests, goalValue } from "../systems/quests";
+import { activeQuests, doneQuests, goalValue, TRACKED_FLAG } from "../systems/quests";
+import { getFlag } from "../systems/flags";
 import { QUESTS } from "../data/quests";
 import { actOf } from "../data/days";
 import { deserializeMastery, CHALLENGE_IDS, FLOW_TIP_BONUS } from "../gameplay/mastery";
@@ -319,14 +320,21 @@ export function MapScreen() {
 export function Journal() {
   const s = game.save; const days = Array.from({ length: Math.min(30, s.completed) }, (_, i) => i + 1);
   const active = activeQuests(s.quests, QUESTS), done = doneQuests(s.quests, QUESTS);
+  // Lot 9 : quête suivie dans le HUD (choix du joueur, sinon la plus avancée). rev : rafraîchit après un clic.
+  const [, setRev] = useState(0); const pinned = getFlag(s.flags, TRACKED_FLAG);
+  const track = (id: string | null) => { game.trackQuest(id); setRev((r) => r + 1); };
   return (
     <Panel title={t("ui.journalTitle")} wide>
       <h3>{t("quest.title")}</h3>
       {!active.length && !done.length && <p>{t("quest.none")}</p>}
+      {active.length > 0 && <p className="track-hint">{t("quest.trackHint")}</p>}
       <div className="quests">{active.map((def) => { const p = s.quests.q[def.id], step = def.steps[p.step]; return (
           <div key={def.id} className="entry quest" data-quest={def.id}><b>{t(`quest.${def.id}.name`)}</b> <span>{t("quest.stepN", { a: p.step + 1, b: def.steps.length })}</span>
-     <p>{t(`quest.${def.id}.${step.id}`)}</p>
-          <p className="prog">{step.goals.map((g, i) => { const v = goalValue(g, p, i, s); return `${v.have}/${v.need}`; }).join(" · ")}</p></div>); })}
+          <p>{t(`quest.${def.id}.${step.id}`)}</p>
+          <p className="prog">{step.goals.map((g, i) => { const v = goalValue(g, p, i, s); return `${v.have}/${v.need}`; }).join(" · ")}</p>
+          {pinned === def.id
+            ? <button className="btn small on" data-track={def.id} onClick={() => track(null)}><Icon name="star" /> {t("quest.tracked")}</button>
+            : <button className="btn small" data-track={def.id} onClick={() => track(def.id)}>{t("quest.track")}</button>}</div>); })}
         {done.map((def) => <p key={def.id} className="quest done" data-quest={def.id}><Icon name="check" /> {t(`quest.${def.id}.name`)}</p>)}</div>
       <h3>{t("quest.days")}</h3>
       <div className="journal">{days.map((d) => <div key={d} className="entry"><b>{t("ui.dayN", { n: d })} — {t(`story.d${d}.t`)}</b> <Stars n={s.stars[String(d)] ?? 0} /><p>{t(`story.d${d}.p`)}</p>

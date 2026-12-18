@@ -13,7 +13,7 @@ npm run dev        # http://localhost:5173
 npm run build      # produit dist/index.html (fichier unique, autonome)
 npm run check      # vérification TypeScript (src + tests + scripts), tests unitaires, build
 npm run e2e        # parcours navigateur Playwright (démarre et arrête son propre serveur) -> docs/screens/
-npm run e2e -- play   # un seul parcours (play = menu -> jour 1 -> burger servi ; mastery = maîtrise ; world = collisions, escalier, visée, tactile B ; story = choix et conséquences ; cellar = cave interactive ; relations = paliers, boutiques, visiteurs ; quests = quêtes, inventaire, collections)
+npm run e2e -- play   # un seul parcours (play = menu -> jour 1 -> burger servi ; mastery = maîtrise ; world = collisions, escalier, visée, tactile B ; story = choix et conséquences ; cellar = cave interactive ; hud = quête suivie et Flow ; relations = paliers, boutiques, visiteurs ; quests = quêtes, inventaire, collections)
 # Simulateur d'équilibrage (scripts/balance.ts) : temporairement indisponible, vite-node absent (voir docs/DEVELOPMENT_PROGRESS.md)
 ```
 WebGL2 est requis (message clair sinon).
@@ -28,7 +28,7 @@ et propose de regarder avec le **clic droit maintenu** ; le bouton ⛶ (plein é
 ## Contrôles
 | | |
 |---|---|
-| PC | ZQSD/WASD (par `event.code`, AZERTY et QWERTY), souris (Pointer Lock), clic gauche / E = interagir, clic droit / F = poser, G = jeter, molette / 1-3 = objet en main, Tab = tickets de caisse, B = livre de recettes (maintenir = fiches épinglées), Échap = pause, Maj = courir. Touches remappables, manette (Gamepad API). Menus : flèches ou ZQSD, Entrée, Échap ; manette : croix, A, B (livre : LB/RB = chapitre). |
+| PC | ZQSD/WASD (par `event.code`, AZERTY et QWERTY), souris (Pointer Lock), clic gauche / E = interagir, clic droit / F = poser, G = jeter, molette / 1-3 = objet en main, Tab = tickets de caisse, B = livre de recettes (maintenir = fiches épinglées), Échap = pause, Maj = courir, J = quête suivie suivante, V = sauvegarde en plein service. Touches remappables, manette (Gamepad API). Menus : flèches ou ZQSD, Entrée, Échap ; manette : croix, A, B (livre : LB/RB = chapitre). |
 | Tactile A « Libre » | joystick à gauche, glisser pour regarder, gros boutons à droite (E, F, 🗑, ⇆). Option « boutons à gauche ». |
 | Tactile B « Postes » | toucher un poste : la caméra glisse jusqu'à lui, retoucher pour interagir ; ◀ ▶ pour changer de poste ; glisser pour regarder un peu. |
 

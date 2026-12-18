@@ -55,6 +55,7 @@ const UI: Row[] = ns("ui", [
   ["customer", "Client·e", "Customer"], ["waited", "Attend depuis {n} s", "Waiting for {n} s"], ["total", "Total", "Total"], ["comboTag", "Menu complet", "Full menu"],
   ["removeTop", "Retirer : {n}", "Take off: {n}"],
   ["ticketOpacity", "Opacité des tickets", "Ticket opacity"], ["k_recipes", "Livre de recettes (maintenir : fiches épinglées)", "Recipe book (hold: pinned cards)"],
+  ["k_saveMidDay", "Sauvegarde en plein service", "Mid-service save"], ["k_quest", "Quête suivie suivante", "Next tracked quest"],
   ["noSave", "Aucune partie enregistrée pour l'instant", "No saved game yet"], ["lastSession", "Dernière session : {d}", "Last played: {d}"],
   ["savedGames", "Parties enregistrées", "Saved games"], ["startHere", "Commencer ici", "Start here"], ["version", "Version {v}", "Version {v}"],
   ["confirmReplace", "Remplacer la partie de {n} (jour {d}) ? Elle sera effacée.", "Replace {n}'s game (day {d})? It will be erased."],
@@ -832,6 +833,15 @@ const QUEST: Row[] = [
   ...ns("quest.fav_grenouille", [["name", "Le dessert de Petite Grenouille", "Little Frog's dessert"], ["taste", "Sers 6 desserts, et sers Petite Grenouille lors d'une de ses visites.", "Serve 6 desserts, and serve Little Frog during one of her visits."], ["trust", "Gagne sa confiance : deviens une Connaissance de Petite Grenouille.", "Earn her trust: become an Acquaintance of Little Frog."]]),
   ...ns("quest.odette_letters", [["name", "Les lettres d'Odette", "Odette's letters"], ["first", "Retrouve 3 lettres d'Odette (notes dorées).", "Find 3 of Odette's letters (golden notes)."], ["more", "Retrouve 8 lettres d'Odette.", "Find 8 of Odette's letters."]]),
   ...ns("quest.familiar_face", [["name", "Un visage familier", "A familiar face"], ["hello", "Bavarde avec deux commerçants différents, le soir en ville.", "Chat with two different shopkeepers in town at night."], ["regular", "Deviens Habitué d'un commerçant.", "Become a Regular of one shopkeeper."]]),
+  // HUD du service (lot 9) : jauge de Flow, quête suivie ; suivi choisi dans le Journal
+  ...ns("hud", [
+    ["flow", "Flow", "Flow"], ["flowOn", "Flow !", "Flow!"], ["flowEnter", "Seuil du Flow", "Flow threshold"],
+    ["flowHint", "Enchaîne les commandes parfaites", "Chain perfect orders"], ["chain", "Série parfaite : {n}", "Perfect streak: {n}"],
+    ["flowBonus", "+{n} € de pourboire par commande", "+{n} € tip per order"],
+    ["questNext", "Quête suivante", "Next quest"], ["goalOk", "fait", "done"], ["goalTodo", "à faire", "to do"],
+  ]),
+  ...ns("quest", [["track", "Suivre", "Track"], ["tracked", "Suivie", "Tracked"], ["auto", "Suivi automatique", "Auto tracking"],
+    ["trackHint", "La quête suivie s'affiche pendant le service (sinon : la plus avancée).", "The tracked quest shows during service (otherwise: the most advanced one)."]]),
   // Cave (lot 8)
   ...ns("cellar", [
     ["prompt", "Descendre à la cave", "Go down to the cellar"], ["title", "La cave", "The cellar"],

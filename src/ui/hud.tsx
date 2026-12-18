@@ -12,6 +12,7 @@ import { getSettings } from "../core/settings";
 import { actOf } from "../data/days";
 import { PinnedCards } from "./recipebook";
 import { Icon } from "./icons";
+import { FlowGauge, QuestCard } from "./hudTrack";
 
 /** "KeyE" → "E", "Digit1" → "1", "Space" → "Space" (touche remappée affichée telle quelle). */
 const keyLabel = (code: string) => code.replace(/^(Key|Digit)/, "");
@@ -24,7 +25,7 @@ export function Hud() {
   const touch = s.controls !== "pc";
   return (
     <div className="hud" style={{ "--tk-a": s.ticketOpacity } as CSSProperties}>
-      <StatusCard />
+      <section className="hleft"><StatusCard /><FlowGauge /><QuestCard /></section>
 
       {/* --- haut centre : objectif du jour, mission, événement, notification */}
       <section className="hcenter">

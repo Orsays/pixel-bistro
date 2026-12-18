@@ -17,7 +17,7 @@ export interface Settings {
 
 export const DEFAULT_KEYS: Record<string, string[]> = {
   forward: ["KeyW", "ArrowUp"], back: ["KeyS", "ArrowDown"], left: ["KeyA", "ArrowLeft"], right: ["KeyD", "ArrowRight"],
-  use: ["KeyE"], alt: ["KeyF"], drop: ["KeyG"], tickets: ["Tab"], pause: ["Escape"], sprint: ["ShiftLeft"], recipes: ["KeyB"], saveMidDay: ["KeyV"],
+  use: ["KeyE"], alt: ["KeyF"], drop: ["KeyG"], tickets: ["Tab"], pause: ["Escape"], sprint: ["ShiftLeft"], recipes: ["KeyB"], saveMidDay: ["KeyV"], quest: ["KeyJ"],
 };
 
 /** Rendu doux par défaut (mêmes valeurs que PIXEL_DEFAULTS du pipeline ; ce module n'importe pas Three.js). */

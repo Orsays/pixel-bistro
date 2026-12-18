@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { newQuests, refreshQuests, notifyQuests, goalValue, deserializeQuests, serializeQuests, activeQuests, doneQuests, questFlag, type QuestDef } from "../src/systems/quests";
+import { newQuests, refreshQuests, notifyQuests, goalValue, deserializeQuests, serializeQuests, activeQuests, doneQuests, questFlag, pickTracked, nextTracked, stepRatio, TRACKED_FLAG, type QuestDef } from "../src/systems/quests";
 import { QUESTS, PERSONAL, metFlag } from "../src/data/quests";
 import { newFlags, setFlag, getFlag } from "../src/systems/flags";
 import { newRelations, gain, affinity } from "../src/systems/relations";
@@ -117,5 +117,43 @@ describe("données des quêtes", () => {
     const s = migrate(old)!;
     expect(getFlag(s.flags, metFlag("renard"))).toBe(true); expect(getFlag(s.flags, metFlag("canard"))).toBeUndefined();
     expect(s.quests).toEqual(newQuests());
+  });
+});
+
+describe("quête suivie dans le HUD (lot 9)", () => {
+  const DEFS: QuestDef[] = [
+    { id: "a", kind: "cooking", steps: [{ id: "s", goals: [{ type: "event", event: "dish", n: 10 }] }], reward: [] },
+    { id: "b", kind: "cooking", steps: [{ id: "s", goals: [{ type: "event", event: "order", n: 4 }] }], reward: [] },
+    { id: "c", kind: "cooking", steps: [{ id: "s", goals: [{ type: "event", event: "chat", n: 2 }, { type: "cond", cond: { flag: "x", set: true } }] }], reward: [] },
+  ];
+  it("sans choix : la plus avancée ; à égalité, la plus ancienne ; aucune quête active → null", () => {
+    const s = newQuests(), c = ctx(1);
+    expect(pickTracked(s, DEFS, c)).toBeNull(); expect(nextTracked(s, DEFS)).toBeNull();
+    refreshQuests(s, c, DEFS);
+    expect(pickTracked(s, DEFS, c)!.id).toBe("a"); // tout à 0 : la première démarrée
+    notifyQuests(s, { type: "dish", cat: "burger", recipe: "burger" }, c, DEFS); // a : 1/10
+    notifyQuests(s, { type: "order", perfect: true, combo: false }, c, DEFS); // b : 1/4
+    expect(pickTracked(s, DEFS, c)!.id).toBe("b");
+    setFlag(c.flags, "x", true); // c : (0/2 + 1/1) / 2 = 0,5
+    expect(stepRatio(DEFS[2], s.q.c, c)).toBeCloseTo(0.5); expect(pickTracked(s, DEFS, c)!.id).toBe("c");
+  });
+  it("choix du joueur prioritaire s'il est encore actif, sinon retour au choix automatique", () => {
+    const s = newQuests(), c = ctx(1); refreshQuests(s, c, DEFS);
+    expect(pickTracked(s, DEFS, c, "b")!.id).toBe("b");
+    expect(pickTracked(s, DEFS, c, "inconnue")!.id).toBe("a"); expect(pickTracked(s, DEFS, c, 42)!.id).toBe("a");
+    for (let i = 0; i < 4; i++) notifyQuests(s, { type: "order", perfect: true, combo: false }, c, DEFS); // b terminée
+    expect(s.q.b.status).toBe("done"); expect(pickTracked(s, DEFS, c, "b")!.id).not.toBe("b");
+  });
+  it("clic sur la carte : quête active suivante, en boucle", () => {
+    const s = newQuests(), c = ctx(1); refreshQuests(s, c, DEFS);
+    expect(nextTracked(s, DEFS, "a")).toBe("b"); expect(nextTracked(s, DEFS, "c")).toBe("a"); expect(nextTracked(s, DEFS)).toBe("a");
+  });
+  it("le drapeau de suivi est une clé valide, conservée par la sauvegarde", () => {
+    const s = newSave("Suivi"); setFlag(s.flags, TRACKED_FLAG, "steady_hands");
+    expect(getFlag(migrate(JSON.parse(JSON.stringify(s)))!.flags, TRACKED_FLAG)).toBe("steady_hands");
+  });
+  it("textes du HUD et du Journal présents en FR et EN", () => {
+    for (const k of ["hud.flow", "hud.flowOn", "hud.flowEnter", "hud.flowHint", "hud.chain", "hud.flowBonus", "hud.questNext", "hud.goalOk", "hud.goalTodo",
+      "quest.track", "quest.tracked", "quest.auto", "quest.trackHint"]) for (const L of [FR, EN]) expect(L[k], k).toBeTruthy();
   });
 });

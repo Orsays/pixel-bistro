@@ -1,7 +1,7 @@
 // Entrées unifiées : clavier (event.code => AZERTY/QWERTY), souris + Pointer Lock, manette, tactile (joystick, glisser, tap).
 import { getSettings } from "./settings";
 
-export type Action = "use" | "alt" | "drop" | "tickets" | "pause" | "wheelUp" | "wheelDown" | "slot1" | "slot2" | "slot3" | "next" | "prev" | "saveMidDay";
+export type Action = "use" | "alt" | "drop" | "tickets" | "pause" | "wheelUp" | "wheelDown" | "slot1" | "slot2" | "slot3" | "next" | "prev" | "saveMidDay" | "quest";
 
 export class Input {
   keys = new Set<string>();
@@ -55,7 +55,8 @@ export class Input {
     if (e.repeat) return;
     this.keys.add(e.code);
     const a = this.bound(e.code);
-    if (a === "use" || a === "alt" || a === "drop" || a === "tickets" || a === "pause") this.edge.add(a);
+    // Avant (lot 9) : « saveMidDay » (V) n'était jamais transmis — la sauvegarde de mi-journée au clavier ne marchait pas.
+    if (a === "use" || a === "alt" || a === "drop" || a === "tickets" || a === "pause" || a === "saveMidDay" || a === "quest") this.edge.add(a);
     if (e.code === "Digit1") this.edge.add("slot1"); if (e.code === "Digit2") this.edge.add("slot2"); if (e.code === "Digit3") this.edge.add("slot3");
     if (e.code === "Space") this.edge.add("use");
     if (e.code === "KeyQ") this.edge.add("prev"); if (e.code === "KeyR") this.edge.add("next");
