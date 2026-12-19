@@ -484,13 +484,15 @@ export class Game {
     return true;
   }
 
-  assistSkip() { const s = this.save; s.completed = Math.max(s.completed, s.day); s.fails = 0; s.day++; if (!this.endless && s.completed >= CAMPAIGN_DAYS) s.endless.unlocked = true; const d = ui.get().dayEnd; if (d) d.met = true; this.persist(); this.afterDayEnd(); }
+  assistSkip() { this.logDay("skip", this.save.fails); const s = this.save; s.completed = Math.max(s.completed, s.day); s.fails = 0; s.day++; if (!this.endless && s.completed >= CAMPAIGN_DAYS) s.endless.unlocked = true; const d = ui.get().dayEnd; if (d) d.met = true; this.persist(); this.afterDayEnd(); }
   pause(on: boolean) { this.paused = on; ui.set({ paused: on, lockPaused: on && getSettings().controls === "pc" }); input.active = !on; if (on) { input.releaseLock(); audio.suspend(true); } else { audio.suspend(false); input.clearEdges(); if (getSettings().controls === "pc") input.requestLock(); } }
   // ------------------------------------------------------------------ livre de recettes (lot C)
   /** Écran de retour du livre ; fiches épinglées affichées (touche maintenue) ; durée d'appui en cours. */
   bookBack: string = "menu"; pinsOpen = false; private bookHold = 0;
   /** Ouvre le livre ; en service, met d'abord le jeu en pause (on y revient par la pause). */
   openBook() { const sc = ui.get().screen; this.bookBack = sc; if (sc === "play" && !this.paused) this.pause(true); ui.set({ screen: "recipes" }); }
+  /** Passer le tutoriel (bouton du HUD en tactile, menu Pause au PC où la souris est capturée). */
+  skipTutorial() { this.tut.on = false; this.save.tutorialDone = true; this.pushHud(); }
   showPins(on: boolean) { if (this.pinsOpen === on) return; this.pinsOpen = on; this.pushHud(); }
   /** Touche « Livre » : appui bref (≤ 250 ms) = ouvrir le livre ; maintenue = fiches épinglées tant qu'elle est tenue. */
   private bookKey(dt: number) {
@@ -541,9 +543,9 @@ export class Game {
 
   quitToMenu() { if (this.phase === "running" || this.phase === "closing") this.logDay("quit"); if (this.phase === "town" || this.phase === "shop") { this.world.unloadTown(); this.world.sun.castShadow = getSettings().quality !== "low"; ui.set({ town: null, shopDialog: null, catalog: null }); this.refreshWorld(); } feel.reset(); this.phase = "idle"; this.paused = false; input.active = false; input.releaseLock(); this.svc?.clearAll(); ui.set({ screen: "menu", paused: false, cine: null, dialog: null }); audio.suspend(false); audio.setIntensity(0); audio.setCrowd(0); audio.music("menu", "calm"); audio.zone(null); audio.ambience("sun"); this.menuScene(); }
   /** Journal de parties (lot 12) : une ligne par service terminé ou recommencé, gardée en local (src/systems/playlog.ts). */
-  logDay(outcome: Outcome) {
+  logDay(outcome: Outcome, attempt = this.save.fails + 1) {
     const s = this.save, ds = this.ds, set = getSettings();
-    recordDay({ v: 1, at: new Date().toISOString(), slot: this.slot, day: s.day, endless: this.endless, attempt: s.fails + 1, outcome,
+    recordDay({ v: 1, at: new Date().toISOString(), slot: this.slot, day: s.day, endless: this.endless, attempt, outcome,
       goal: this.def.goal, served: ds.served, arrived: ds.arrived, angry: ds.angry, burnt: ds.burnt, perfect: ds.perfect, earned: ds.earned, tips: ds.tips,
       gameSec: this.t, realSec: this.realT, resumed: this.resumed, assist: !!set.assist, adaptive: !!set.adaptive,
       boosts: this.boostIds.length - this.raresUsed().length, rares: this.raresUsed().length });

@@ -15,7 +15,7 @@ import { Icon } from "./icons";
 import { FlowGauge, QuestCard } from "./hudTrack";
 
 /** "KeyE" → "E", "Digit1" → "1", "Space" → "Space" (touche remappée affichée telle quelle). */
-const keyLabel = (code: string) => code.replace(/^(Key|Digit)/, "");
+const keyLabel = (code: string) => (code === "Escape" ? "Esc" : code.replace(/^(Key|Digit)/, ""));
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const pct = (v: number) => `${Math.round(clamp01(v) * 100)}%`;
 const patCls = (p: number) => (p < 0.3 ? "low" : p < 0.6 ? "mid" : "");
@@ -38,9 +38,10 @@ export function Hud() {
       {/* --- tickets : fil à tickets (Tab ouvre la vue « tickets de caisse ») */}
       {h.ticketsOpen ? <Receipts /> : <TicketRail touch={touch} />}
 
-      <BookButton />
+      {/* PC (lot 14) : souris capturée en service, ces boutons ne se cliquent pas ; la touche est affichée dessus. */}
+      <BookButton kbd={touch ? undefined : keyLabel(s.keys.recipes?.[0] ?? "KeyB")} />
       {h.pinsOpen && <PinnedCards pins={h.pins} chop={game.stats?.chopClicks ?? 3} />}
-      <button className="hbtn pausebtn" onClick={() => game.pause(true)} aria-label={t("ui.pause")} title={t("ui.pause")}><Icon name="pause" /></button>
+      <button className="hbtn pausebtn" onClick={() => game.pause(true)} aria-label={t("ui.pause")} title={t("ui.pause")}><Icon name="pause" />{!touch && <kbd data-key="pause">{keyLabel(s.keys.pause?.[0] ?? "Escape")}</kbd>}</button>
 
       {/* --- viseur + interaction */}
       {!touch && <div className={"cross " + (h.prompt ? "on" : "")} />}
@@ -56,7 +57,9 @@ export function Hud() {
      <span>{h.tutorial.text}</span>
      <div className="tdots">{Array.from({ length: 8 }, (_, i) => <i key={i} className={i < h.tutorial!.step ? "on" : ""} />)}</div>
    </div>
-          <button className="btn small" onClick={() => { game.tut.on = false; game.save.tutorialDone = true; }}>{t("ui.tutoSkip")}</button>
+          {/* PC : souris capturée, le bouton ne se clique pas → Échap (pause) puis « Passer le tutoriel » (lot 14). */}
+          {touch ? <button className="btn small" onClick={() => game.skipTutorial()}>{t("ui.tutoSkip")}</button>
+            : <small className="tskip" data-tskip><kbd>{keyLabel(s.keys.pause?.[0] ?? "Escape")}</kbd> {t("ui.tutoSkipPc")}</small>}
  </div>
       )}
       {touch && <TouchControls />}
@@ -150,12 +153,12 @@ function MissionCard() {
 
 /** Fil à tickets : chaque commande est pincée sur une barre en métal. */
 /** Bouton « livre » : toucher bref = ouvrir le livre (pause) ; maintenir = fiches épinglées (souris et tactile). */
-function BookButton() {
+function BookButton({ kbd }: { kbd?: string }) {
   const timer = useRef(0);
   const down = () => { timer.current = window.setTimeout(() => { timer.current = 0; game.showPins(true); }, 250); };
   const up = () => { if (timer.current) { window.clearTimeout(timer.current); timer.current = 0; game.openBook(); } else game.showPins(false); };
   return <button className="hbtn bookbtn" onPointerDown={down} onPointerUp={up} onPointerCancel={() => { window.clearTimeout(timer.current); timer.current = 0; game.showPins(false); }} onContextMenu={(e) => e.preventDefault()}
-    aria-label={t("book.open")} title={t("book.open")}><Icon name="book" /></button>;
+    aria-label={t("book.open")} title={t("book.open")}><Icon name="book" />{kbd && <kbd data-key="recipes">{kbd}</kbd>}</button>;
 }
 
 function TicketRail({ touch }: { touch: boolean }) {

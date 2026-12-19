@@ -27,6 +27,7 @@ npm run check   # typecheck (src + tests + scripts) → vitest → build
 | 2 — lot 11 : début du débutant | ✅ Fait, mesuré (non joué) | 18/12/2026 | `WARMUP` dans `src/data/days.ts` : objectifs des jours 2–13 allégés de 1–2 clients ; débutant 12 → 4 jours manqués (1 avec bonus), moyen 1 → 0 ; recoupé avec flowSim ; 3 tests |
 | 2 — lot 12 : journal de parties | ✅ Terminé et testé (aucune vraie partie mesurée) | 19/12/2026 | `src/systems/playlog.ts` : une ligne par service (réussi, raté, recommencé), export JSON/CSV dans les Réglages, `npm run calibrate` → `docs/CALIBRATION.md` ; 2 bugs de reprise de mi-journée trouvés et corrigés (compteurs remis à zéro, plantage à la première image) ; 12 tests + E2E `playlog` (16 contrôles) |
 | 2 — lot 13 : reprise de mi-journée complète, abandons | ✅ Terminé et testé | 19/12/2026 | argent gagné, quêtes, inventaire, drapeaux, livre et maîtrise gardés à la reprise ; échec après reprise = état d'avant-service (ingrédients rares rendus) ; abandons (retour au menu en plein service) notés dans le journal ; 1 test + E2E `playlog` (22 contrôles) |
+| 2 — lot 14 : HUD au PC, consigne de test | ✅ Terminé et testé | 19/12/2026 | inventaire des boutons du HUD avec souris capturée : 1 vrai blocage (tutoriel impossible à passer au PC) corrigé via le menu Pause ; touches affichées sur les boutons ; aide acceptée notée dans le journal (`skip`) ; `docs/PLAYTEST.md` ; E2E `hudpc` (14 contrôles) |
 | 2 — lots suivants | ⏳ À faire | | voir « Tâches restantes » |
 | 3 à 9 | ⏳ À faire | | voir roadmap |
 
@@ -68,6 +69,27 @@ Chaque point a été relu dans le code actuel, puis vérifié **dans le jeu** (v
 **Nouveau bug trouvé et corrigé** (révélé par la contre-épreuve d'occlusion) : dans `pickAt` (`game.ts`), n'importe quelle note dorée touchée par le rayon était prioritaire, même 1,9 m derrière un poste → viser l'évier et appuyer sur E pouvait ramasser une note au sol derrière lui. Désormais une note n'est prioritaire que si elle est dans la hitbox de l'objet touché en premier (posée sur l'îlot, une table, le passe-plat) ou à moins de 0,35 m derrière. Vérifié dans les deux sens (note derrière l'évier ignorée ; note posée sur l'îlot prioritaire).
 
 **Erreurs de test corrigées en cours de route** (pas des bugs du jeu) : la première version du contrôle « mur est de l'étage » passait pour une mauvaise raison (le joueur butait sur la table U2, pas sur le mur) ; le départ a été déplacé et le contrôle exige maintenant x ∈ [2,8 ; 2,95].
+
+## Phase 2 / lot 14 — Boutons du HUD au PC et consigne de test (détail, 19/12/2026)
+**Constat** (E2E `hudpc`, vraie capture de souris dans Chromium) : pendant le service, un clic sur un bouton du HUD part au canvas. Inventaire :
+
+| Bouton | Équivalent clavier | État avant le lot |
+|---|---|---|
+| Pause | Échap (rend la souris, ouvre la pause) | fonctionnait, touche non affichée |
+| Livre / fiches épinglées | B toucher / B maintenir | fonctionnait, touche non affichée |
+| Tickets : fermer, choisir | Tab, molette, Q / R | fonctionnait, touche affichée |
+| Quête suivie | J | fonctionnait (lot 9) |
+| **Passer le tutoriel** | **aucun** | **bloquant : impossible au PC** (et la pause masque le HUD) |
+
+**Corrections** : `game.skipTutorial()` ; menu Pause : « Passer le tutoriel » pendant le tutoriel (sinon « Revoir le tutoriel ») ; au PC, la boîte du tutoriel affiche « Esc puis « Passer le tutoriel » » au lieu d'un bouton incliquable (en tactile, le bouton reste) ; touches affichées sur les boutons Pause (`Esc`) et Livre (`B`) au PC, selon les touches choisies.
+
+**Journal** : `assistSkip` (bouton « continuer avec l'aide » du bilan après 2 échecs) écrit une ligne `skip` ; `summarize` les compte (`skips`). Trouvé en relisant la consigne de test, qui affirmait à tort que c'était noté.
+
+**Consigne de test** : `docs/PLAYTEST.md` (joueurs : jours 1–15, réglages par défaut, une personne par navigateur, export JSON renommé ; équipe : `npm run calibrate`, 5 services par jour au moins).
+
+**Tests** : E2E `tests/e2e/hudpc.mjs` (14 contrôles : touches affichées, capture réelle, clic sans effet constaté, B maintenu / touché, Tab, Échap, tutoriel passé depuis la pause, tactile). `playlog` : +1 contrôle (`skip`). Capture `docs/screens/hudpc-pause.png` non regardée à l'œil.
+
+**Limites** : si le navigateur refuse la capture (`lockFailed`), les boutons se cliquent et les touches restent affichées (pas gênant). Les boutons de la ville et des boutiques n'ont pas été revérifiés (la capture y est rendue par les menus).
 
 ## Phase 2 / lot 13 — Reprise de mi-journée complète et abandons (détail, 19/12/2026)
 **Défaut trouvé en préparant le lot** (non signalé jusqu'ici, y compris par moi) : la sauvegarde de mi-journée contenait l'état d'**avant**-service (`safeState`). À la reprise, l'argent gagné le matin était donc perdu, comme la progression de quête (limite connue), la maîtrise et le livre de recettes du matin.
@@ -117,7 +139,7 @@ Chaque point a été relu dans le code actuel, puis vérifié **dans le jeu** (v
 **Affichage** (`src/ui/hudTrack.tsx`, styles en fin de `hud.css`) : colonne gauche `.hleft` = ardoise d'état + **jauge de Flow** + **quête suivie**. Rien n'est ajouté au centre (objectif, mission) ni à droite (tickets) ; vérifié sans chevauchement en 1280×720 et 844×390 (version compacte sous 520 px de haut : textes d'aide masqués).
 **Flow** : niveau (`mastery.flow.meter`), repère du seuil d'entrée (`FLOW_CFG.enter`), série parfaite en cours ; en Flow, carte dorée « Flow ! » et rappel du pourboire bonus (+2 € par commande). `role="meter"` + valeurs ARIA ; animation coupée si « réduire les animations ».
 **Quête suivie** : nom, étape x/y, texte de l'étape, une barre par objectif chiffré (case à cocher pour une condition). Choix automatique = quête dont l'étape est la plus remplie (à égalité : la plus ancienne) — `pickTracked`, `stepRatio`, `nextTracked` dans `systems/quests.ts`. Le joueur peut choisir : bouton « Suivre » / « Suivie » dans le Journal (drapeau `hud.tracked_quest`, sauvegardé ; quête terminée → retour à l'automatique), **touche J** (remappable) ou toucher la carte en mode tactile. Pas de carte en mode infini (les quêtes sont celles de la campagne).
-**Découverte importante** : en mode PC, la souris est capturée pendant le service ; tous les clics vont au canvas, donc **aucun bouton du HUD n'est cliquable au PC en plein service** (la carte comprise). D'où la touche J ; la carte affiche la touche au PC et une flèche au tactile.
+**Découverte importante** : en mode PC, la souris est capturée pendant le service ; tous les clics vont au canvas, donc **aucun bouton du HUD n'est cliquable au PC en plein service** (la carte comprise). D'où la touche J ; la carte affiche la touche au PC et une flèche au tactile. (Lot 14 : inventaire de tous les boutons, seul « Passer le tutoriel » n'avait pas d'équivalent, corrigé.)
 **Défauts corrigés au passage** : (1) la touche **V** (sauvegarde de mi-journée) n'a jamais fonctionné : `input.ts` ne transmettait que use/alt/drop/tickets/pause ; (2) libellés manquants dans les réglages des touches pour V (`ui.k_saveMidDay` affichait la clé brute).
 **Tests** : 5 tests unitaires dans `tests/quests.test.ts` (choix automatique, priorité du choix du joueur, quête terminée, boucle, sauvegarde du drapeau, textes FR/EN) ; E2E `tests/e2e/hud.mjs` (17 contrôles, dont Flow piloté par le vrai `onPay`, touches J et V réelles, toucher en mode tactile, Journal, rechargement).
 **Limites** : la carte ne montre qu'une quête ; pas d'animation dédiée au franchissement d'étape (le bandeau d'annonce existant s'en charge) ; le choix automatique peut changer de quête en cours de service quand une autre devient plus avancée (voulu, mais peut surprendre — épingler dans le Journal l'évite).
@@ -214,6 +236,7 @@ Déplacement 1re personne, cuisine, service, économie (stocks, fournisseurs, ma
 - `tests/e2e/quests.mjs` : départ des quêtes, visite et plats via le bus, récompense et souvenir, note dorée → inventaire → étape, Journal et Collection, échec doux, bavardage en ville, persistance (25 vérifications).
 - `tests/e2e/hud.mjs` : colonne gauche du HUD (ardoise, Flow, quête) sans chevauchement en 1280×720 et 844×390, Flow éteint puis allumé par de vraies commandes parfaites, quête la plus avancée, touche J, touche V, toucher en tactile, suivi choisi dans le Journal et conservé après rechargement, mode infini (17 contrôles).
 - `tests/e2e/cellar.mjs` : trappe inactive au jour 14 ; au jour 15, visée réelle (rayon, portée, murs), invite, panneau, pause sans écran Pause, bocal rangé (clic), 2 ingrédients utilisés et bonus dans les stats, plafond, Échap, mise en page 1280×720 / 390×844, reprise de mi-journée sans duplication, persistance au jour suivant (19 contrôles).
+- `tests/e2e/hudpc.mjs` : boutons du HUD au PC avec vraie capture de souris (Échap, B, Tab, tutoriel passé depuis la pause, tactile), 14 contrôles.
 - `tests/e2e/playlog.mjs` : journal de parties (arrivées, sauvegarde et reprise de mi-journée avec clients, réussite / échec / recommencer, exports JSON et CSV, effacement), 16 contrôles.
 - `tests/e2e/world.mjs` : collisions, escalier, étage, occlusion (avec contre-épreuve), priorité des notes, Tab, sprint remappable, mode tactile B (20 vérifications).
 - Les autres scripts de `tests/e2e/` (flow, interact, logic, perf, shot, tour) et `audit/*.mjs` n'ont pas été revérifiés ; ils peuvent dépendre de l'ancien menu.

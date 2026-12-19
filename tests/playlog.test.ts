@@ -58,11 +58,11 @@ describe("journal de parties", () => {
     expect(csv[2].split(",")[CSV_COLUMNS.indexOf("outcome")]).toBe("restart");
   });
   it("summarize : par jour, recommencés à part, mode infini exclu, essais pour réussir", () => {
-    const rows = [row({ outcome: "failed", served: 4 }), row({ outcome: "restart", served: 1 }), row({ outcome: "quit", served: 2 }), row({ attempt: 2, served: 8 }),
+    const rows = [row({ outcome: "failed", served: 4 }), row({ outcome: "restart", served: 1 }), row({ outcome: "quit", served: 2 }), row({ outcome: "skip", served: 4 }), row({ attempt: 2, served: 8 }),
       row({ day: 5, goal: 8, served: 9 }), row({ day: 31, endless: true })];
     const s = summarize(rows);
     expect(s.map((d) => d.day)).toEqual([3, 5]);
-    expect(s[0]).toMatchObject({ runs: 2, wins: 1, restarts: 1, quits: 1, winRate: 0.5, served: 6, attemptsToWin: 2 });
+    expect(s[0]).toMatchObject({ runs: 2, wins: 1, restarts: 1, quits: 1, skips: 1, winRate: 0.5, served: 6, attemptsToWin: 2 });
     expect(s[1]).toMatchObject({ runs: 1, wins: 1, winRate: 1, served: 9, goal: 8 });
   });
 });

@@ -82,6 +82,11 @@ rows = await log();
 check(day4 === 4 && rows.length === 5, `jour ${day4} : 3 lignes de plus (${rows.length} au total)`);
 check(rows.slice(2).map((r) => `${r.outcome}/${r.attempt}`).join(",") === "restart/1,failed/1,failed/2", `issues et essais : ${rows.slice(2).map((r) => `${r.outcome}/${r.attempt}`).join(",")}`);
 
+// 3b. Après 2 échecs, « continuer avec l'aide » (bouton du bilan) : ligne « skip », essai 2, jour suivant
+const skip = await g(async () => { const G = window.__game; const d = G.save.day; G.assistSkip(); return { d, next: G.save.day }; });
+rows = await log();
+check(rows.length === 6 && rows[5].outcome === "skip" && rows[5].day === 4 && rows[5].attempt === 2 && skip.next === 5, `aide acceptée : ligne ${rows[5]?.outcome}/${rows[5]?.attempt}, jour ${skip.d} → ${skip.next}`);
+
 // 4. Échec APRÈS une reprise : argent et ingrédient rare utilisé le matin sont rendus (avant : rare perdu)
 const fail = await g(async () => {
   const G = window.__game; const { loadSlot } = await import("/src/core/save.ts"); const { ui } = await import("/src/ui/store.ts");
@@ -106,7 +111,7 @@ rows = await log();
 await g(async () => { const G = window.__game; G.quitToMenu(); const { openSettings } = await import("/src/ui/screens.tsx"); openSettings(); });
 await p.waitForSelector(".playlog", { timeout: 6000 });
 const n = await g(() => document.querySelector(".playlog").dataset.playlog);
-check(n === String(rows.length) && rows.length === 7, `Réglages : ${n} services notés (abandon et échec du jour 4 compris)`);
+check(n === String(rows.length) && rows.length === 8, `Réglages : ${n} services notés (abandon, aide et échec du jour 15 compris)`);
 const [dj] = await Promise.all([p.waitForEvent("download"), p.click('[data-playlog-export="json"]')]);
 const json = JSON.parse(readFileSync(await dj.path(), "utf8"));
 check(dj.suggestedFilename() === "pixel-bistro-playlog.json" && json.kind === "playlog" && json.rows.length === rows.length, `export JSON : ${dj.suggestedFilename()}, ${json.rows?.length} lignes`);

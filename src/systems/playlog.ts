@@ -8,8 +8,9 @@ export const PLAYLOG_KEY = "pixelbistro.playlog";
 export const PLAYLOG_MAX = 1000;
 export const PLAYLOG_VERSION = 1;
 
-/** quit (lot 13) : retour au menu en plein service (abandon). */
-export type Outcome = "met" | "failed" | "restart" | "quit";
+/** quit (lot 13) : retour au menu en plein service (abandon). skip (lot 14) : jour passé avec l'aide proposée après
+ *  2 échecs (la ligne reprend les chiffres du dernier essai raté, déjà noté en « failed »). */
+export type Outcome = "met" | "failed" | "restart" | "quit" | "skip";
 export interface PlayRow {
   v: number;
   /** Date de fin du service (ISO). */
@@ -30,7 +31,7 @@ export interface PlayRow {
   boosts: number; rares: number;
 }
 
-const OUTCOMES: Outcome[] = ["met", "failed", "restart", "quit"];
+const OUTCOMES: Outcome[] = ["met", "failed", "restart", "quit", "skip"];
 const NUM_KEYS = ["slot", "day", "attempt", "goal", "served", "arrived", "angry", "burnt", "perfect", "earned", "tips", "gameSec", "realSec", "boosts", "rares"] as const;
 const BOOL_KEYS = ["endless", "resumed", "assist", "adaptive"] as const;
 export const CSV_COLUMNS: (keyof PlayRow)[] = ["at", "slot", "day", "endless", "attempt", "outcome", "goal", "served", "arrived", "angry", "burnt", "perfect", "earned", "tips", "gameSec", "realSec", "resumed", "assist", "adaptive", "boosts", "rares"];
@@ -74,7 +75,7 @@ export function toCsv(rows: PlayRow[]): string {
 export interface DaySummary {
   day: number; goal: number;
   /** Services terminés (réussis ou ratés) ; « recommencer » et abandons (retour au menu) sont comptés à part. */
-  runs: number; wins: number; restarts: number; quits: number; winRate: number;
+  runs: number; wins: number; restarts: number; quits: number; skips: number; winRate: number;
   /** Moyennes sur les services terminés. */
   served: number; arrived: number; angry: number; realSec: number;
   /** Essais nécessaires pour réussir le jour, en moyenne sur les emplacements qui l'ont réussi. */
@@ -92,7 +93,7 @@ export function summarize(rows: PlayRow[]): DaySummary[] {
     const wins = done.filter((r) => r.outcome === "met");
     return {
       day, goal: all[all.length - 1].goal, runs: done.length, wins: wins.length,
-      restarts: all.filter((r) => r.outcome === "restart").length, quits: all.filter((r) => r.outcome === "quit").length,
+      restarts: all.filter((r) => r.outcome === "restart").length, quits: all.filter((r) => r.outcome === "quit").length, skips: all.filter((r) => r.outcome === "skip").length,
       winRate: done.length ? Math.round((wins.length / done.length) * 100) / 100 : 0,
       served: avg(done, "served"), arrived: avg(done, "arrived"), angry: avg(done, "angry"), realSec: avg(done, "realSec"),
       attemptsToWin: wins.length ? Math.round((wins.reduce((s, r) => s + r.attempt, 0) / wins.length) * 10) / 10 : 0,

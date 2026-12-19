@@ -218,3 +218,7 @@
   .hleft { width:clamp(150px, 15em, 200px); gap:3px; }
   .hq-text, .hf-note { display:none; }
 }
+
+/* Lot 14 : touches affichées sur les boutons du HUD au PC (souris capturée en service : ils ne se cliquent pas). */
+.hbtn kbd { position:absolute; right:-6px; bottom:-8px; font-size:12px; min-width:0; padding:0 3px; line-height:1.2; pointer-events:none; }
+.tutorial .tskip { display:flex; align-items:center; gap:4px; white-space:nowrap; font-size:13px; opacity:.85; }

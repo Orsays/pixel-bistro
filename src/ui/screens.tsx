@@ -484,7 +484,8 @@ export function Pause() {
       <h2>{t("ui.pause")}</h2>
       {lockPaused ? <Btn kind="primary" onClick={() => game.pause(false)}>{t("ui.clickToPlay")}</Btn> : <Btn kind="primary" onClick={() => game.pause(false)}>{t("ui.resume")}</Btn>}
       <Btn onClick={() => { game.pause(false); game.restartDay(); }}>{t("ui.restartDay")}</Btn>
-      <Btn onClick={() => { game.save.tutorialDone = false; game.pause(false); game.restartDay(); }}>{t("ui.replayTuto")}</Btn>
+      {game.tut.on ? <Btn onClick={() => { game.skipTutorial(); game.pause(false); }}>{t("ui.tutoSkip")}</Btn>
+        : <Btn onClick={() => { game.save.tutorialDone = false; game.pause(false); game.restartDay(); }}>{t("ui.replayTuto")}</Btn>}
       <Btn onClick={() => game.openBook()}><Icon name="book" /> {t("book.open")}</Btn>
       <Btn onClick={openSettings}>{t("ui.settings")}</Btn>
       <Btn onClick={() => { game.persist(); game.quitToMenu(); }}>{t("ui.toMenu")}</Btn>
