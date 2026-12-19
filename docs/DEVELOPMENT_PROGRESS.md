@@ -26,6 +26,7 @@ npm run check   # typecheck (src + tests + scripts) → vitest → build
 | 2 — lot 10 : `npm run balance` | ✅ Réparé et testé | 18/12/2026 | `src/gameplay/balanceSim.ts` (module pur) + `scripts/run-ts.mjs` (Vite, sans dépendance) ; quêtes, maîtrise et cave simulées avec le vrai code ; 6 tests ; `docs/BALANCE.md` régénéré |
 | 2 — lot 11 : début du débutant | ✅ Fait, mesuré (non joué) | 18/12/2026 | `WARMUP` dans `src/data/days.ts` : objectifs des jours 2–13 allégés de 1–2 clients ; débutant 12 → 4 jours manqués (1 avec bonus), moyen 1 → 0 ; recoupé avec flowSim ; 3 tests |
 | 2 — lot 12 : journal de parties | ✅ Terminé et testé (aucune vraie partie mesurée) | 19/12/2026 | `src/systems/playlog.ts` : une ligne par service (réussi, raté, recommencé), export JSON/CSV dans les Réglages, `npm run calibrate` → `docs/CALIBRATION.md` ; 2 bugs de reprise de mi-journée trouvés et corrigés (compteurs remis à zéro, plantage à la première image) ; 12 tests + E2E `playlog` (16 contrôles) |
+| 2 — lot 13 : reprise de mi-journée complète, abandons | ✅ Terminé et testé | 19/12/2026 | argent gagné, quêtes, inventaire, drapeaux, livre et maîtrise gardés à la reprise ; échec après reprise = état d'avant-service (ingrédients rares rendus) ; abandons (retour au menu en plein service) notés dans le journal ; 1 test + E2E `playlog` (22 contrôles) |
 | 2 — lots suivants | ⏳ À faire | | voir « Tâches restantes » |
 | 3 à 9 | ⏳ À faire | | voir roadmap |
 
@@ -67,6 +68,17 @@ Chaque point a été relu dans le code actuel, puis vérifié **dans le jeu** (v
 **Nouveau bug trouvé et corrigé** (révélé par la contre-épreuve d'occlusion) : dans `pickAt` (`game.ts`), n'importe quelle note dorée touchée par le rayon était prioritaire, même 1,9 m derrière un poste → viser l'évier et appuyer sur E pouvait ramasser une note au sol derrière lui. Désormais une note n'est prioritaire que si elle est dans la hitbox de l'objet touché en premier (posée sur l'îlot, une table, le passe-plat) ou à moins de 0,35 m derrière. Vérifié dans les deux sens (note derrière l'évier ignorée ; note posée sur l'îlot prioritaire).
 
 **Erreurs de test corrigées en cours de route** (pas des bugs du jeu) : la première version du contrôle « mur est de l'étage » passait pour une mauvaise raison (le joueur butait sur la table U2, pas sur le mur) ; le départ a été déplacé et le contrôle exige maintenant x ∈ [2,8 ; 2,95].
+
+## Phase 2 / lot 13 — Reprise de mi-journée complète et abandons (détail, 19/12/2026)
+**Défaut trouvé en préparant le lot** (non signalé jusqu'ici, y compris par moi) : la sauvegarde de mi-journée contenait l'état d'**avant**-service (`safeState`). À la reprise, l'argent gagné le matin était donc perdu, comme la progression de quête (limite connue), la maîtrise et le livre de recettes du matin.
+
+**Correction** : `saveMidDay` garde la sauvegarde d'avant-service (un échec ou un abandon après la reprise ne fait rien gagner ni perdre) et ajoute `_midDayLive` = état réel (`MIDDAY_LIVE_KEYS` : argent, réputation, quêtes, inventaire, drapeaux, livre, maîtrise). À la reprise, `startService` prend l'instantané AVANT de réappliquer `liveOfMidDay` (réparé par `migrate` ; argent ou réputation abîmés ignorés au lieu de tout rejeter). Conséquence : les deux limites du lot 8 disparaissent (quêtes perdues à la reprise ; ingrédients rares non rendus après reprise puis échec). `keepCellar` n'est plus utilisé par le jeu (gardé, testé).
+
+**Abandons** : `quitToMenu` en plein service écrit une ligne `quit` ; `summarize` les compte à part (`quits`), le rapport de calibrage les affiche.
+
+**Tests** : 1 test `liveOfMidDay` (réparation, champs limités, sauvegarde non touchée, valeurs abîmées). E2E `playlog` porté à 22 contrôles : argent et quête gardés à la reprise, instantané = avant-service, quête validée en cumulant avant et après la reprise, abandon noté, échec après reprise au jour 15 = argent d'avant-service et miel rendu sans duplication.
+
+**Limites** : la position des passants (décor) et le chapeau des clients ordinaires ne sont pas restaurés. Les relations et l'économie de la ville ne sont pas dans `_midDayLive` (elles ne changent pas pendant le service aujourd'hui ; à ajouter si cela change).
 
 ## Phase 2 / lot 12 — Journal de parties et calibrage (détail, 19/12/2026)
 **But** : mesurer de vraies parties pour calibrer balanceSim et flowSim (non calibrés jusqu'ici).
@@ -211,8 +223,8 @@ Déplacement 1re personne, cuisine, service, économie (stocks, fournisseurs, ma
 - Équilibrage débutant : début allégé (lot 11). Modèle analytique : 4 jours manqués sur 14 sans bonus, 1 avec. flowSim reste dur aux jours 9–12. À confirmer en partie réelle.
 
 ## Tâches restantes immédiates
-0. Faire jouer 2–3 personnes (jours 1–15), récupérer leurs exports JSON, lancer `npm run calibrate`, puis ajuster les profils des simulateurs.
-1. Phase 2, suite : garder la progression des quêtes à la reprise de mi-journée ; ingrédients rares dans l'écran Collection ; éventuellement un bouton « restaurer l'ancienne sauvegarde » dans le menu (`loadLegacy`).
+0. Faire jouer 2–3 personnes (consigne : `docs/PLAYTEST.md`) (jours 1–15), récupérer leurs exports JSON, lancer `npm run calibrate`, puis ajuster les profils des simulateurs.
+1. Phase 2, suite : ~~quêtes à la reprise de mi-journée~~ (lot 13) ; ingrédients rares dans l'écran Collection ; éventuellement un bouton « restaurer l'ancienne sauvegarde » dans le menu (`loadLegacy`).
 2. ~~Rendre `scripts/balance.ts` exécutable~~ (fait, lot 10). Rééquilibrage du début fait (lot 11) ; suite : mesurer de vraies parties (jours 9–14), et rapprocher les deux simulateurs. Ancienne note : : `vite-node` absent de `node_modules` (le README indique `npx vite-node`). Option : ajouter `tsx` ou `vite-node` en devDependency, puis script `npm run balance`. Le script a été retiré de `package.json` pour ne pas laisser une commande cassée.
 3. Mettre à jour README et QA_REPORT (chiffres obsolètes).
 

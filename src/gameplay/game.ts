@@ -15,7 +15,7 @@ import { WorldTags } from "../ui/worldTags";
 import { input } from "../core/input";
 import { bus } from "../core/bus";
 import { getSettings, onSettings } from "../core/settings";
-import { newSave, writeSlot, loadSlot, type SaveData } from "../core/save";
+import { newSave, writeSlot, loadSlot, liveOfMidDay, type SaveData } from "../core/save";
 import { buildAnimal, animate, type Rig } from "../characters/animals";
 import type { PalName } from "../render/palette";
 import { dayDef, CAMPAIGN_DAYS, actOf, type DayDef } from "../data/days";
@@ -41,7 +41,7 @@ import { visitDecision, visitLineKey, VISIT_CHOICE_EFFECTS, VISIT_REL_GAIN } fro
 import { gain } from "../systems/relations";
 import { addItem, hasItem, countItem, docsFound, keepDocuments, claimCollections } from "../systems/inventory";
 import { docItem, ITEM_BY_ID, RARE_MAX } from "../data/items";
-import { cellarAvailable, keepCellar, openCellar, takeJar, useRare, jarOfDay, jarTaken, raresOwned, RARE_USE_MAX } from "../systems/cellar";
+import { cellarAvailable, openCellar, takeJar, useRare, jarOfDay, jarTaken, raresOwned, RARE_USE_MAX } from "../systems/cellar";
 import { notifyQuests, refreshQuests, pickTracked, nextTracked, goalValue, activeQuests, TRACKED_FLAG, type QuestEvent, type QuestNews } from "../systems/quests";
 import { QUESTS, metFlag } from "../data/quests";
 import { recordDay, type Outcome } from "../systems/playlog";
@@ -245,6 +245,14 @@ export class Game {
     this.questEvent(null); // quêtes devenues disponibles (jour atteint, sauvegarde migrée) : démarrées avant l'instantané
     this.def = dayDef(s.day, this.endless);
     this.snap = JSON.parse(JSON.stringify(s)); this.startMoney = s.money;
+    // Reprise de mi-journée (lot 13) : l'instantané reste l'état d'avant-service (un échec rend tout, ingrédients rares
+    // compris) ; l'état réel (argent gagné, quêtes, inventaire, drapeaux, maîtrise) est réappliqué par-dessus.
+    // Avant : la reprise repartait de l'état d'avant-service, argent et progression de quête du matin perdus.
+    if (s._midDay && s.service && s.kitchen) {
+      const live = liveOfMidDay(s);
+      if (live) { Object.assign(s, live); this.mastery = deserializeMastery(s.mastery); }
+      s._midDayLive = undefined; if (this.snap) this.snap._midDayLive = undefined;
+    }
     // Provisions achetées en ville : effet pour ce service, puis retirées du panier. L'instantané ci-dessus les contient
     // encore : une journée ratée (échec doux) ou recommencée les rend, comme le reste de l'état d'avant-service.
     // Reprise d'une sauvegarde de mi-journée : le panier a déjà été vidé ; les provisions actives sont dans _midDayBoosts.
@@ -448,7 +456,9 @@ export class Game {
     if (this.phase !== "running" && this.phase !== "closing") return false;
     // Sérialiser l'état complet du service (clients, cuissons, tickets, etc.)
     const midState = {
-      ...keepCellar(this.safeState(), this.save), // cave (lot 8) : état réel, cohérent avec les bonus actifs
+      ...this.safeState(), // état d'avant-service (échec ou abandon après la reprise : rien de perdu ni gagné)
+      _midDayLive: { money: this.save.money, rep: this.save.rep, quests: this.save.quests, inventory: this.save.inventory, flags: this.save.flags,
+        cookbook: this.save.cookbook, mastery: serializeMastery(this.mastery) },
       // État service complet
       service: this.svc.serialize(),
       // État cuisine (cuissons en cours, slots)
@@ -529,7 +539,7 @@ export class Game {
   /** Fin du menu : passants rangés, lanternes d'aplomb. */
   private leaveMenu() { this.inMenu = false; this.world.sway = false; for (const w of this.walkers) w.rig.root.visible = false; }
 
-  quitToMenu() { if (this.phase === "town" || this.phase === "shop") { this.world.unloadTown(); this.world.sun.castShadow = getSettings().quality !== "low"; ui.set({ town: null, shopDialog: null, catalog: null }); this.refreshWorld(); } feel.reset(); this.phase = "idle"; this.paused = false; input.active = false; input.releaseLock(); this.svc?.clearAll(); ui.set({ screen: "menu", paused: false, cine: null, dialog: null }); audio.suspend(false); audio.setIntensity(0); audio.setCrowd(0); audio.music("menu", "calm"); audio.zone(null); audio.ambience("sun"); this.menuScene(); }
+  quitToMenu() { if (this.phase === "running" || this.phase === "closing") this.logDay("quit"); if (this.phase === "town" || this.phase === "shop") { this.world.unloadTown(); this.world.sun.castShadow = getSettings().quality !== "low"; ui.set({ town: null, shopDialog: null, catalog: null }); this.refreshWorld(); } feel.reset(); this.phase = "idle"; this.paused = false; input.active = false; input.releaseLock(); this.svc?.clearAll(); ui.set({ screen: "menu", paused: false, cine: null, dialog: null }); audio.suspend(false); audio.setIntensity(0); audio.setCrowd(0); audio.music("menu", "calm"); audio.zone(null); audio.ambience("sun"); this.menuScene(); }
   /** Journal de parties (lot 12) : une ligne par service terminé ou recommencé, gardée en local (src/systems/playlog.ts). */
   logDay(outcome: Outcome) {
     const s = this.save, ds = this.ds, set = getSettings();

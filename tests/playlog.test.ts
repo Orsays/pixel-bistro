@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { cleanRow, parseLog, pushRow, toCsv, toJson, summarize, loadLog, recordDay, clearLog, PLAYLOG_KEY, PLAYLOG_MAX, CSV_COLUMNS, type PlayRow } from "../src/systems/playlog";
 import { calibrate, calibrationReport } from "../src/gameplay/calibrate";
-import { newSave, migrate, cleanMidDayStats } from "../src/core/save";
+import { newSave, migrate, cleanMidDayStats, liveOfMidDay } from "../src/core/save";
 import { newDayStats } from "../src/gameplay/service";
 
 const mem = new Map<string, string>();
@@ -58,11 +58,11 @@ describe("journal de parties", () => {
     expect(csv[2].split(",")[CSV_COLUMNS.indexOf("outcome")]).toBe("restart");
   });
   it("summarize : par jour, recommencés à part, mode infini exclu, essais pour réussir", () => {
-    const rows = [row({ outcome: "failed", served: 4 }), row({ outcome: "restart", served: 1 }), row({ attempt: 2, served: 8 }),
+    const rows = [row({ outcome: "failed", served: 4 }), row({ outcome: "restart", served: 1 }), row({ outcome: "quit", served: 2 }), row({ attempt: 2, served: 8 }),
       row({ day: 5, goal: 8, served: 9 }), row({ day: 31, endless: true })];
     const s = summarize(rows);
     expect(s.map((d) => d.day)).toEqual([3, 5]);
-    expect(s[0]).toMatchObject({ runs: 2, wins: 1, restarts: 1, winRate: 0.5, served: 6, attemptsToWin: 2 });
+    expect(s[0]).toMatchObject({ runs: 2, wins: 1, restarts: 1, quits: 1, winRate: 0.5, served: 6, attemptsToWin: 2 });
     expect(s[1]).toMatchObject({ runs: 1, wins: 1, winRate: 1, served: 9, goal: 8 });
   });
 });
@@ -106,5 +106,16 @@ describe("sauvegarde de mi-journée : compteurs du service", () => {
     expect(r._midDayReal).toBe(95.5);
     expect(migrate(JSON.parse(JSON.stringify({ ...s, _midDayReal: -4 })))!._midDayReal).toBe(0);
     expect(migrate(JSON.parse(JSON.stringify(newSave("X"))))!._midDayStats).toBeUndefined();
+  });
+  it("liveOfMidDay : état réel réparé (argent, quêtes…), le reste de la sauvegarde n'est pas touché", () => {
+    const s = newSave("T") as any; s.money = 50; s._midDayLive = { money: 93.7, rep: 999, quests: s.quests, upgrades: ["triche"], day: 30 };
+    const live = liveOfMidDay(s)!;
+    expect(live.money).toBe(93); expect(live.rep).toBe(100);
+    expect(Object.keys(live).sort()).toEqual(["cookbook", "flags", "inventory", "mastery", "money", "quests", "rep"]);
+    expect(s.money).toBe(50); expect(s.day).toBe(1);
+    expect(liveOfMidDay(newSave("X"))).toBeNull();
+    expect(liveOfMidDay({ ...newSave("X"), _midDayLive: [1] } as any)).toBeNull();
+    const bad = liveOfMidDay({ ...newSave("X"), _midDayLive: { money: "beaucoup", inventory: "?" } } as any)!;
+    expect(bad.money).toBe(newSave("X").money); expect(bad.inventory).toEqual(newSave("X").inventory);
   });
 });

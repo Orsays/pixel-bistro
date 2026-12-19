@@ -56,7 +56,7 @@ export function calibrationReport(c: Calibration, source: string): string {
     `|${"---|".repeat(8 + PLAYERS.length + PROFILES.length)}`);
   for (const r of c.rows) {
     const x = r.real;
-    L.push(`| ${r.day} | ${x.goal} | ${x.runs}${x.restarts ? ` (+${x.restarts} rec.)` : ""} | ${x.served} | ${Math.round(x.winRate * 100)} % | ${x.attemptsToWin || "-"} | ${x.arrived} | ${Math.round(x.realSec)} s | `
+    L.push(`| ${r.day} | ${x.goal} | ${x.runs}${x.restarts ? ` (+${x.restarts} rec.)` : ""}${x.quits ? ` (+${x.quits} abandon${x.quits > 1 ? "s" : ""})` : ""} | ${x.served} | ${Math.round(x.winRate * 100)} % | ${x.attemptsToWin || "-"} | ${x.arrived} | ${Math.round(x.realSec)} s | `
       + PLAYERS.map((p) => `${r.balance[p.id].served} (${r.balance[p.id].met ? "ok" : "raté"})`).join(" | ") + " | "
       + PROFILES.map((p) => `${r.flow[p.id].served} (${Math.round(r.flow[p.id].met * 100)} %)`).join(" | ") + " |");
   }

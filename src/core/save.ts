@@ -43,6 +43,10 @@ export interface SaveData {
   /** Compteurs du service sauvegardé (servis, clients arrivés, fâchés…) et temps réel joué (lot 12). */
   _midDayStats?: Record<string, number | boolean | null>;
   _midDayReal?: number;
+  /** État RÉEL au moment de la sauvegarde de mi-journée (lot 13) : argent gagné, réputation, quêtes, inventaire, drapeaux,
+   *  livre de recettes, maîtrise. La sauvegarde elle-même reste l'état d'avant-service (échec ou abandon = rien de
+   *  perdu ni gagné) ; ces champs sont réappliqués à la reprise, réparés par `liveOfMidDay`. */
+  _midDayLive?: Record<string, unknown>;
   /** État complet du service pour reprise exacte (Lot 12). */
   service?: any;
   kitchen?: any;
@@ -172,6 +176,24 @@ export function cleanMidDayStats(x: unknown): Record<string, number | boolean | 
     else if (typeof v === "boolean" || v === null) out[k] = v;
   }
   return out;
+}
+
+/** Champs réappliqués à la reprise de mi-journée. */
+export const MIDDAY_LIVE_KEYS = ["money", "rep", "quests", "inventory", "flags", "cookbook", "mastery"] as const;
+/** État réel de mi-journée, réparé comme une sauvegarde (migrate) ; null si absent ou inutilisable. */
+export function liveOfMidDay(s: SaveData): Pick<SaveData, (typeof MIDDAY_LIVE_KEYS)[number]> | null {
+  const live = s._midDayLive;
+  if (!live || typeof live !== "object" || Array.isArray(live)) return null;
+  const pick: Record<string, unknown> = {};
+  for (const k of MIDDAY_LIVE_KEYS) if (live[k] !== undefined) pick[k] = live[k];
+  // migrate rejette une sauvegarde dont l'argent n'est pas un nombre : un champ abîmé ne doit pas tout faire perdre.
+  for (const k of ["money", "rep"]) if (typeof pick[k] !== "number" || !Number.isFinite(pick[k])) delete pick[k];
+  const base = JSON.parse(JSON.stringify(s)); delete base._midDayLive;
+  const m = migrate({ ...base, ...pick });
+  if (!m) return null;
+  const out: Record<string, unknown> = {};
+  for (const k of MIDDAY_LIVE_KEYS) out[k] = m[k];
+  return out as Pick<SaveData, (typeof MIDDAY_LIVE_KEYS)[number]>;
 }
 
 const slotKey = (n: number) => `pixelbistro.slot.${n}`;
