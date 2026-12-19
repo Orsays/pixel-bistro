@@ -32,6 +32,7 @@ npm run check   # typecheck (src + tests + scripts) → vitest → build
 | 2 — lot 16 : nouvelle musique | ✅ Générée et branchée, **non écoutée** | 19/12/2026 | `scripts/gen_music_bistro.py` : 8 pistes « bistro » (valse musette, swing manouche, bossa, ballade) en OGG stéréo, 6 Mo au lieu de 75 Mo ; bilan de journée avec sa piste (avant : synthé de secours) ; mesures dans `docs/MUSIC.md` |
 | 2 — lot 17 : ingrédients rares dans la Collection | ✅ Terminé et testé | 19/12/2026 | section « Ingrédients rares » : 6 cases (trouvé = obtenu une fois, stock, bonus ; sinon verrouillé) ; `rareCatalog` ; 1 test + 3 contrôles dans l'E2E `cellar` |
 | 2 — lot 18 : écrans mesurés, ville et boutiques au PC | ✅ Terminé et testé | 19/12/2026 | audit de mise en page automatique (15 écrans × 2 tailles) ; 3 vrais bugs corrigés (clic perdu pendant l'écriture des répliques, un clic = achat, sélection du catalogue qui changeait d'article) ; textes à 12 px minimum, curseurs à 24 px ; E2E `layout` et `townpc` |
+| 2 — lot 19 : pourquoi les simulateurs divergent | ✅ Diagnostic chiffré, **aucun réglage changé** | 19/12/2026 | 3 causes mesurées (`npm run simcompare` → `docs/SIM_COMPARE.md`) : profils non équivalents, progression de la capacité, balanceSim sans aucune perte d'impatience ; options `queueEff` (balanceSim) et `speed` (flowSim) ; « fâchés » ajoutés au calibrage ; 3 tests |
 | 2 — lots suivants | ⏳ À faire | | voir « Tâches restantes » |
 | 3 à 9 | ⏳ À faire | | voir roadmap |
 
@@ -73,6 +74,21 @@ Chaque point a été relu dans le code actuel, puis vérifié **dans le jeu** (v
 **Nouveau bug trouvé et corrigé** (révélé par la contre-épreuve d'occlusion) : dans `pickAt` (`game.ts`), n'importe quelle note dorée touchée par le rayon était prioritaire, même 1,9 m derrière un poste → viser l'évier et appuyer sur E pouvait ramasser une note au sol derrière lui. Désormais une note n'est prioritaire que si elle est dans la hitbox de l'objet touché en premier (posée sur l'îlot, une table, le passe-plat) ou à moins de 0,35 m derrière. Vérifié dans les deux sens (note derrière l'évier ignorée ; note posée sur l'îlot prioritaire).
 
 **Erreurs de test corrigées en cours de route** (pas des bugs du jeu) : la première version du contrôle « mur est de l'étage » passait pour une mauvaise raison (le joueur butait sur la table U2, pas sur le mur) ; le départ a été déplacé et le contrôle exige maintenant x ∈ [2,8 ; 2,95].
+
+## Phase 2 / lot 19 — Pourquoi balanceSim et flowSim divergent (détail, 19/12/2026)
+**Outil** : `npm run simcompare` (`scripts/simcompare.ts`) → `docs/SIM_COMPARE.md`. balanceSim expose ses grandeurs internes (`DayRow.model` : arrivées, secondes par client, capacité, perte, réputation) ; flowSim expose le temps de préparation moyen (`DayResult.prep`) et accepte une vitesse imposée (`speed`).
+
+**Constat (débutant, jours 1–15)** : les arrivées concordent (13 → 28 dans les deux). Trois causes à l'écart :
+1. **Profils non équivalents** : le « moyen » de flowSim (2 couloirs, 13 s par client au jour 1) va plus de deux fois plus vite que le « moyen » de balanceSim (30 s). Mêmes noms, joueurs différents.
+2. **Progression de la capacité** : balanceSim la tire des achats simulés (paliers ; 35 → 16 s par client, accélération après le jour 9) ; flowSim applique +4 %/jour régulier (26 → 17,5 s). Avant le jour 9 balanceSim est plus lent, après il est plus rapide.
+3. **balanceSim ne perd jamais de client** : sa formule d'impatience vaut 0 % sur toute la plage réelle ; il convertit 100 % de sa capacité en servis. flowSim (file d'attente, clients qui partent pendant la préparation) n'en convertit que 80 à 89 %.
+Jusqu'au jour 8, les causes 2 et 3 se compensent par hasard ; ensuite elles s'additionnent : c'est « la divergence après le jour 8 ».
+
+**Preuve à capacité égale** : flowSim reçoit chaque jour la vitesse de balanceSim ; l'écart restant = efficacité de la file (débutant 0,78, moyen 0,64, confirmé 0,59). Avec `queueEff` = cette efficacité, l'écart des servis baisse (débutant 2,0 → 1,4 ; moyen 3,7 → 2,6 ; confirmé 3,4 → 3,3) ; le reste vient de la rétroaction (jour raté = moins d'argent = moins d'achats).
+
+**Conséquence non tranchée** : avec ces pertes, le débutant échoue presque tous les jours dans les deux modèles (14 et 13 jours sur 15). Soit balanceSim était trop optimiste (et le jeu plus dur que mesuré au lot 11), soit la file de flowSim est trop pessimiste (elle sert toujours le plus ancien client ; un vrai joueur choisit les commandes urgentes et un plat préparé peut servir à un autre client), soit le profil débutant est trop lent. **Aucun réglage du jeu n'a été changé** : seules de vraies parties peuvent trancher. Le rapport de calibrage affiche maintenant les clients fâchés réels face à ceux de flowSim (balanceSim : toujours 0).
+
+**Défaut par défaut inchangé** : `queueEff` absent = modèle d'origine (vérifié : `docs/BALANCE.md` identique hormis la date) ; `speed` absent = +4 %/jour. Tests : 3 dans `tests/balance.test.ts`.
 
 ## Phase 2 / lot 18 — Écrans mesurés, ville et boutiques au PC (détail, 19/12/2026)
 **Captures « à l'œil » : impossible pour moi** (aucun moyen de voir une image). Remplacé par un audit automatique dans Chromium, `tests/e2e/layout.mjs` → `docs/LAYOUT_AUDIT.md` : 15 écrans (menu, parties, réglages, collection, journal, maîtrise, livre, HUD, pause, cave, bilan, ville, menu de ville, dialogue et catalogue de boutique) en 1280×720 et 844×390. Critères : élément interactif hors écran (hors zone qui défile), recouvert en son centre dans la même couche, cible < 24 px (WCAG 2.2), texte coupé, police < 12 px.
@@ -293,7 +309,7 @@ Déplacement 1re personne, cuisine, service, économie (stocks, fournisseurs, ma
 ## Tâches restantes immédiates
 0. Faire jouer 2–3 personnes (consigne : `docs/PLAYTEST.md`) (jours 1–15), récupérer leurs exports JSON, lancer `npm run calibrate`, puis ajuster les profils des simulateurs.
 1. Phase 2, suite : ~~quêtes à la reprise de mi-journée~~ (lot 13) ; ~~ingrédients rares dans l'écran Collection~~ (lot 17) ; ~~bouton « restaurer l'ancienne sauvegarde »~~ (lot 15).
-2. ~~Rendre `scripts/balance.ts` exécutable~~ (fait, lot 10). Rééquilibrage du début fait (lot 11) ; suite : mesurer de vraies parties (jours 9–14), et rapprocher les deux simulateurs. Ancienne note : : `vite-node` absent de `node_modules` (le README indique `npx vite-node`). Option : ajouter `tsx` ou `vite-node` en devDependency, puis script `npm run balance`. Le script a été retiré de `package.json` pour ne pas laisser une commande cassée.
+2. ~~Rendre `scripts/balance.ts` exécutable~~ (fait, lot 10). Rééquilibrage du début fait (lot 11) ; suite : mesurer de vraies parties (jours 9–14) ; ~~rapprocher les deux simulateurs~~ (lot 19 : diagnostic ; choix de `queueEff` et des profils à faire avec les exports réels). Ancienne note : : `vite-node` absent de `node_modules` (le README indique `npx vite-node`). Option : ajouter `tsx` ou `vite-node` en devDependency, puis script `npm run balance`. Le script a été retiré de `package.json` pour ne pas laisser une commande cassée.
 3. Mettre à jour README et QA_REPORT (chiffres obsolètes).
 
 ## Décisions importantes

@@ -63,3 +63,27 @@ describe("échauffement des premiers jours (WARMUP)", () => {
     expect(m.filter((x) => x <= 3).length).toBeGreaterThanOrEqual(6);
   });
 });
+
+describe("comparaison des simulateurs (lot 19)", () => {
+  it("queueEff absent ou 1 = modèle d'origine ; < 1 ne sert jamais plus de clients le même jour", () => {
+    for (const p of PLAYERS) {
+      const a = simulate(p, { days: 15 }), b = simulate(p, { days: 15, queueEff: 1 });
+      expect(b).toEqual(a);
+      const c = simulate(p, { days: 1, queueEff: 0.7 });
+      expect(c.rows[0].served).toBeLessThanOrEqual(a.rows[0].served);
+    }
+  });
+  it("grandeurs internes exposées et cohérentes (capacité = durée ÷ secondes par client)", async () => {
+    const { dayDef } = await import("../src/data/days");
+    for (const x of simulate(novice, { days: 15 }).rows) {
+      expect(x.model.perCust).toBeGreaterThan(0);
+      expect(Math.abs(x.model.capacity - dayDef(x.day).length / x.model.perCust)).toBeLessThan(0.2);
+      expect(x.model.loss).toBeGreaterThanOrEqual(0);
+    }
+  });
+  it("flowSim : vitesse imposée = vitesse par défaut donne le même résultat", async () => {
+    const { simulateDay, PROFILES, PROGRESS } = await import("../src/gameplay/flowSim");
+    const FLOW = (await import("../src/data/flow.json")).default;
+    for (const d of [1, 8, 15]) expect(simulateDay(d, PROFILES[0], true, 3, FLOW, 1 + PROGRESS * (d - 1))).toEqual(simulateDay(d, PROFILES[0], true, 3));
+  });
+});

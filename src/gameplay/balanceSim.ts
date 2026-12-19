@@ -45,7 +45,11 @@ export const PLAYERS: Player[] = [
   { id: "expert", label: "confirmé", skill: 1.1, perfect: 0.85 },
 ];
 
-export interface SimOptions { days: number; endless?: boolean; mode?: BuyMode; seed?: number; bonuses?: Bonuses }
+/** queueEff (lot 19) : part de la capacité réellement convertie en clients servis quand il arrive plus de clients que le
+ *  joueur ne peut en servir (clients partis fâchés pendant la préparation : travail perdu). 1 = modèle d'origine (aucune
+ *  perte : sa formule d'impatience vaut 0 sur toute la plage réelle). flowSim mesure ~0,8–0,9 ; à calibrer sur le
+ *  journal de parties (servis / arrivés / fâchés). */
+export interface SimOptions { days: number; endless?: boolean; mode?: BuyMode; seed?: number; bonuses?: Bonuses; queueEff?: number }
 export interface DayRow {
   day: number; goal: number; served: number; met: boolean;
   /** Recette de la journée (modèle), pourboire du Flow, récompenses de quêtes/collections, salaires. */
@@ -53,6 +57,9 @@ export interface DayRow {
   /** Argent en fin de journée, après les achats du soir. */
   money: number; perfect: number; inFlowOrders: number; rares: number;
   stats: { tables: number; grill: number; hands: number; team: number };
+  /** Grandeurs internes du modèle de débit (lot 19, comparaison avec flowSim) : arrivées attendues, secondes de travail
+   *  par client, capacité (clients que le joueur peut servir dans la journée), part perdue par impatience, réputation. */
+  model: { arrivals: number; perCust: number; capacity: number; loss: number; rep: number };
 }
 export interface SimResult { rows: DayRow[]; fails: number; money: number; essDay: number; owned: number; questsDone: string[]; challenges: Record<string, number> }
 
@@ -92,10 +99,10 @@ export function simulate(p: Player, o: SimOptions): SimResult {
     const empHelp = EMPLOYEES.filter((e) => s.emp[e.id]?.hired).reduce((a, e) => a + 0.16 * (1 + (s.emp[e.id].level ?? 0) * 0.25), 0);
     const par = Math.min(3.2, 1 + 0.4 * (st.grillSlots - 2) + 0.25 * (st.hands - 2) + empHelp) * (1 + st.cookSpeed - 1);
     const perCust = handsWork / par;
-    const arrivals = (def.length / def.spawn) * 1.18 * (0.8 + s.rep / 250);
+    const repUsed = s.rep, arrivals = (def.length / def.spawn) * 1.18 * (0.8 + s.rep / 250);
     const capacity = def.length / perCust;
     const patienceLoss = Math.max(0, 1 - (def.spawn * 1.4 * st.patience * 2.0) / perCust) * 0.35;  // clients perdus si trop lent
-    const served = Math.floor(Math.min(arrivals, capacity) * (1 - patienceLoss));
+    const served = Math.floor(Math.min(arrivals, capacity * (arrivals > capacity ? (o.queueEff ?? 1) : 1)) * (1 - patienceLoss));
     const price = mains.reduce((a, r) => a + r.price, 0) / mains.length * st.price;
     const gainDay = Math.round(served * (price + 5.2 * st.price + 2.1 * st.price + 2) + served * 0.18 * (price) * 1.0);
     const met = served >= def.goal; if (!met) fails++;
@@ -142,7 +149,8 @@ export function simulate(p: Player, o: SimOptions): SimResult {
       if (!opts.length || s.money - cost(opts[0].id) < 30) break; buyUpgrade(s, opts[0].id, cost(opts[0].id));
     }
     for (const e of EMPLOYEES) if (s.emp[e.id]?.hired && s.money > 300) upgradeEmployee(s, e.id);
-    rows.push({ day: d, goal: def.goal, served, met, gain: gainDay, flowBonus, questMoney, wages, money: s.money, perfect, inFlowOrders: inFlow, rares: boosts.length,
+    rows.push({ model: { arrivals: Math.round(arrivals * 10) / 10, perCust: Math.round(perCust * 10) / 10, capacity: Math.round(capacity * 10) / 10, loss: Math.round(patienceLoss * 100) / 100, rep: repUsed },
+      day: d, goal: def.goal, served, met, gain: gainDay, flowBonus, questMoney, wages, money: s.money, perfect, inFlowOrders: inFlow, rares: boosts.length,
       stats: { tables: s.upgrades.filter((u) => u.startsWith("tables")).length, grill: st.grillSlots, hands: st.hands, team: EMPLOYEES.filter((e) => s.emp[e.id]?.hired).length } });
   }
   const questsDone = Object.entries(s.quests.q).filter(([, q]) => q.status === "done").map(([id]) => id);

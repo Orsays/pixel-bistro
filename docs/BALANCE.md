@@ -1,6 +1,6 @@
 # BALANCE
 
-Rapport généré par `npm run balance` (2026-12-18) — modèle : `src/gameplay/balanceSim.ts`, tests : `tests/balance.test.ts`.
+Rapport généré par `npm run balance` (2026-12-19) — modèle : `src/gameplay/balanceSim.ts`, tests : `tests/balance.test.ts`.
 
 ## Hypothèses (à lire avant les chiffres)
 

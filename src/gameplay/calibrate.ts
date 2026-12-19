@@ -7,7 +7,9 @@ import { summarize, type DaySummary, type PlayRow } from "../systems/playlog";
 import { simulate as balanceRun, PLAYERS, NO_BONUS } from "./balanceSim";
 import { simulate as flowRun, PROFILES } from "./flowSim";
 
-export interface SimPoint { served: number; met: number }
+/** angry (lot 19) : clients partis fâchés. balanceSim n'en simule pas (0) ; flowSim oui. Le réel les mesure : c'est la
+ *  donnée qui tranche entre l'hypothèse « aucune perte » (balanceSim) et la file d'attente de flowSim. */
+export interface SimPoint { served: number; met: number; angry: number }
 export interface CalRow { day: number; real: DaySummary; balance: Record<string, SimPoint>; flow: Record<string, SimPoint> }
 export interface ModelFit { model: "balance" | "flow"; profile: string; label: string; served: number; winRate: number }
 export interface Calibration { rows: CalRow[]; fits: ModelFit[]; best: { balance: string; flow: string } | null; days: number; services: number }
@@ -21,11 +23,11 @@ export function calibrate(rows: PlayRow[], flowRuns = 40): Calibration {
   if (!sums.length) return { rows: [], fits: [], best: null, days: 0, services };
   const maxDay = Math.min(30, Math.max(...sums.map((d) => d.day)));
   const bal: Record<string, Map<number, SimPoint>> = {};
-  for (const p of PLAYERS) bal[p.id] = new Map(balanceRun(p, { days: maxDay, bonuses: NO_BONUS }).rows.map((r) => [r.day, { served: r1(r.served), met: r.met ? 1 : 0 }]));
+  for (const p of PLAYERS) bal[p.id] = new Map(balanceRun(p, { days: maxDay, bonuses: NO_BONUS }).rows.map((r) => [r.day, { served: r1(r.served), met: r.met ? 1 : 0, angry: 0 }]));
   const out: CalRow[] = sums.filter((d) => d.day <= 30).map((real) => {
     const balance: Record<string, SimPoint> = {}, flow: Record<string, SimPoint> = {};
-    for (const p of PLAYERS) balance[p.id] = bal[p.id].get(real.day) ?? { served: 0, met: 0 };
-    for (const p of PROFILES) { const f = flowRun(real.day, p, true, flowRuns); flow[p.id] = { served: r1(f.served), met: Math.round(f.met * 100) / 100 }; }
+    for (const p of PLAYERS) balance[p.id] = bal[p.id].get(real.day) ?? { served: 0, met: 0, angry: 0 };
+    for (const p of PROFILES) { const f = flowRun(real.day, p, true, flowRuns); flow[p.id] = { served: r1(f.served), met: Math.round(f.met * 100) / 100, angry: r1(f.angry) }; }
     return { day: real.day, real, balance, flow };
   });
   // Écarts pondérés par le nombre de services du jour (un jour joué 10 fois pèse plus qu'un jour joué une fois).
@@ -52,16 +54,17 @@ export function calibrationReport(c: Calibration, source: string): string {
   for (const f of c.fits) L.push(`| ${f.model === "balance" ? "balanceSim" : "flowSim"} | ${f.label} | ${f.served} | ${Math.round(f.winRate * 100)} pts |`);
   L.push("", `Profil le plus proche : balanceSim **${lbl("balance", c.best!.balance)}**, flowSim **${lbl("flow", c.best!.flow)}**.`, "", "## Détail par jour", "",
     "Réel : servis moyens, réussite (services terminés), essais moyens pour réussir. Simulateurs : servis (réussite).", "",
-    `| Jour | Objectif | Services | Réel servis | Réel réussite | Essais | Arrivés | Durée réelle | ${PLAYERS.map((p) => "bal. " + p.label).join(" | ")} | ${PROFILES.map((p) => "flow " + p.label).join(" | ")} |`,
-    `|${"---|".repeat(8 + PLAYERS.length + PROFILES.length)}`);
+    `| Jour | Objectif | Services | Réel servis | Réel réussite | Essais | Arrivés | Réel fâchés | Durée réelle | ${PLAYERS.map((p) => "bal. " + p.label).join(" | ")} | ${PROFILES.map((p) => "flow " + p.label).join(" | ")} |`,
+    `|${"---|".repeat(9 + PLAYERS.length + PROFILES.length)}`);
   for (const r of c.rows) {
     const x = r.real;
-    L.push(`| ${r.day} | ${x.goal} | ${x.runs}${x.restarts ? ` (+${x.restarts} rec.)` : ""}${x.quits ? ` (+${x.quits} abandon${x.quits > 1 ? "s" : ""})` : ""}${x.skips ? " (passé avec l'aide)" : ""} | ${x.served} | ${Math.round(x.winRate * 100)} % | ${x.attemptsToWin || "-"} | ${x.arrived} | ${Math.round(x.realSec)} s | `
+    L.push(`| ${r.day} | ${x.goal} | ${x.runs}${x.restarts ? ` (+${x.restarts} rec.)` : ""}${x.quits ? ` (+${x.quits} abandon${x.quits > 1 ? "s" : ""})` : ""}${x.skips ? " (passé avec l'aide)" : ""} | ${x.served} | ${Math.round(x.winRate * 100)} % | ${x.attemptsToWin || "-"} | ${x.arrived} | ${x.angry} | ${Math.round(x.realSec)} s | `
       + PLAYERS.map((p) => `${r.balance[p.id].served} (${r.balance[p.id].met ? "ok" : "raté"})`).join(" | ") + " | "
-      + PROFILES.map((p) => `${r.flow[p.id].served} (${Math.round(r.flow[p.id].met * 100)} %)`).join(" | ") + " |");
+      + PROFILES.map((p) => `${r.flow[p.id].served} (${Math.round(r.flow[p.id].met * 100)} %, ${r.flow[p.id].angry} fâchés)`).join(" | ") + " |");
   }
   L.push("", "## Limites", "", "- Un export peut mélanger plusieurs joueurs et plusieurs emplacements : un export par personne pour situer un joueur.",
     "- balanceSim est joué sans bonus (quêtes, maîtrise, cave) ; le joueur réel en a peut-être.",
+    "- balanceSim ne fait partir aucun client fâché (voir docs/SIM_COMPARE.md) : comparer « Réel fâchés » aux fâchés de flowSim.",
     "- Peu de services par jour = écarts très bruités. Viser au moins 5 services terminés par jour mesuré.", "");
   return L.join("\n");
 }

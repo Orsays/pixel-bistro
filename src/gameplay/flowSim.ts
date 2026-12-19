@@ -20,7 +20,9 @@ export const PROFILES: Profile[] = [
 /** Gain de capacité par jour de campagne (améliorations, employés, habitude). */
 export const PROGRESS = 0.04;
 
-export interface DayResult { arrived: number; served: number; angry: number; perfect: number; goal: number; met: boolean; idle: number; meanMul: number; lo: number; hi: number }
+export interface DayResult { arrived: number; served: number; angry: number; perfect: number; goal: number; met: boolean; idle: number; meanMul: number; lo: number; hi: number;
+  /** Lot 19 (comparaison avec balanceSim) : secondes de préparation moyennes par client (un couloir), réputation supposée. */
+  prep: number; rep: number }
 
 /** Générateur pseudo-aléatoire déterministe (mulberry32). */
 export function rng(seed: number) {
@@ -30,14 +32,16 @@ export function rng(seed: number) {
 
 interface SimCust { arrive: number; pmax: number; items: number; lane: number; doneAt: number; slip: boolean }
 
-export function simulateDay(day: number, prof: Profile, flowOn: boolean, seed = 1, cfg: FlowConfig = FLOW): DayResult {
+/** speed (lot 19) : facteur de vitesse du joueur ce jour-là ; par défaut 1 + PROGRESS × (jour − 1). Permet d'imposer la
+ *  progression de balanceSim (achats simulés) pour comparer les deux modèles à capacité égale. */
+export function simulateDay(day: number, prof: Profile, flowOn: boolean, seed = 1, cfg: FlowConfig = FLOW, speed?: number): DayResult {
   const R = rng(seed * 7919 + day * 131 + prof.lanes), rnd = (a: number, b: number) => a + (b - a) * R();
   const def = dayDef(day), dt = 0.25, rep = Math.min(100, 20 + day * 2.5);
   const flow = new FlowDirector(cfg, flowOn);
   const wsum = ARCHETYPES.reduce((s, a) => s + a.weight, 0);
   const pickArch = () => { let r = R() * wsum; for (const a of ARCHETYPES) { r -= a.weight; if (r <= 0) return a; } return ARCHETYPES[0]; };
   const custs: SimCust[] = []; const lanes: (SimCust | null)[] = Array(prof.lanes).fill(null);
-  let spawnT = 3, served = 0, angry = 0, perfect = 0, arrived = 0, idleT = 0, mulSum = 0, steps = 0;
+  let spawnT = 3, served = 0, angry = 0, perfect = 0, arrived = 0, idleT = 0, mulSum = 0, steps = 0, prepSum = 0, prepN = 0;
   const end = def.length + 40; // fermeture : on finit les clients présents (40 s max, comme le jeu)
   for (let t = 0; t < end; t += dt) {
     const frac = Math.min(1, t / def.length);
@@ -53,8 +57,8 @@ export function simulateDay(day: number, prof: Profile, flowOn: boolean, seed = 
     for (let l = 0; l < lanes.length; l++) if (!lanes[l]) {
       const c = custs.find((x) => x.lane < 0); if (!c) break;
       c.lane = l; c.slip = R() < prof.slip;
-      c.doneAt = t + (prof.overhead + prof.perItem * c.items) * (1 + prof.jitter * (R() * 2 - 1)) * (c.slip ? 1.5 : 1) / (1 + PROGRESS * (Math.min(day, 30) - 1));
-      lanes[l] = c;
+      c.doneAt = t + (prof.overhead + prof.perItem * c.items) * (1 + prof.jitter * (R() * 2 - 1)) * (c.slip ? 1.5 : 1) / (speed ?? 1 + PROGRESS * (Math.min(day, 30) - 1));
+      lanes[l] = c; prepSum += c.doneAt - t; prepN++;
     }
     // Fin de préparation / départ fâché (le joueur abandonne la commande du client parti)
     for (let i = custs.length - 1; i >= 0; i--) {
@@ -68,13 +72,13 @@ export function simulateDay(day: number, prof: Profile, flowOn: boolean, seed = 
     flow.update(dt, { waiting: custs.length, low, tickets: custs.length, hands: 2, frac });
     mulSum += flow.mul; steps++;
   }
-  return { arrived, served, angry, perfect, goal: def.goal, met: served >= def.goal, idle: idleT / def.length, meanMul: mulSum / Math.max(1, steps), lo: flow.lo, hi: flow.hi };
+  return { arrived, served, angry, perfect, goal: def.goal, met: served >= def.goal, idle: idleT / def.length, meanMul: mulSum / Math.max(1, steps), lo: flow.lo, hi: flow.hi, prep: prepSum / Math.max(1, prepN), rep };
 }
 
 /** Moyenne de `runs` journées (graines 1..runs). */
-export function simulate(day: number, prof: Profile, flowOn: boolean, runs = 40, cfg: FlowConfig = FLOW) {
-  const rs = Array.from({ length: runs }, (_, i) => simulateDay(day, prof, flowOn, i + 1, cfg));
+export function simulate(day: number, prof: Profile, flowOn: boolean, runs = 40, cfg: FlowConfig = FLOW, speed?: number) {
+  const rs = Array.from({ length: runs }, (_, i) => simulateDay(day, prof, flowOn, i + 1, cfg, speed));
   const avg = (k: keyof DayResult) => rs.reduce((s, r) => s + Number(r[k]), 0) / runs;
-  return { served: avg("served"), angry: avg("angry"), arrived: avg("arrived"), perfect: avg("perfect"), met: avg("met"), idle: avg("idle"), meanMul: avg("meanMul"),
+  return { prep: avg("prep"), served: avg("served"), angry: avg("angry"), arrived: avg("arrived"), perfect: avg("perfect"), met: avg("met"), idle: avg("idle"), meanMul: avg("meanMul"),
     lo: Math.min(...rs.map((r) => r.lo)), hi: Math.max(...rs.map((r) => r.hi)), goal: rs[0].goal };
 }
