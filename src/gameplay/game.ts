@@ -44,6 +44,7 @@ import { docItem, ITEM_BY_ID, RARE_MAX } from "../data/items";
 import { cellarAvailable, keepCellar, openCellar, takeJar, useRare, jarOfDay, jarTaken, raresOwned, RARE_USE_MAX } from "../systems/cellar";
 import { notifyQuests, refreshQuests, pickTracked, nextTracked, goalValue, activeQuests, TRACKED_FLAG, type QuestEvent, type QuestNews } from "../systems/quests";
 import { QUESTS, metFlag } from "../data/quests";
+import { recordDay, type Outcome } from "../systems/playlog";
 // Maîtrise (Lot 6)
 import { FLOW_CFG, FLOW_TIP_BONUS, emptyMastery, beginService, recordOrder, tickFlow, endService, checkTipUnlocks, serializeMastery, deserializeMastery, type MasteryState, type ChallengeType, type TipContext } from "./mastery";
 
@@ -78,6 +79,8 @@ export class Game {
   boost: Record<string, number> = {};
   /** Provisions actives pendant le service en cours (sauvegardées avec la mi-journée). */
   boostIds: string[] = [];
+  /** Journal de parties (lot 12) : temps réel du service hors pause, et service repris depuis une sauvegarde de mi-journée. */
+  realT = 0; resumed = false;
   // Maîtrise (Lot 6)
   private mastery: MasteryState = emptyMastery();
   /** Dernière commande (lus par le HUD / débogage). */
@@ -256,7 +259,7 @@ export class Game {
     this.emps.sync(); this.emps.reset();
     this.refreshWorld(); this.world.setPlates(this.plates);
     this.p.x = L.START.x; this.p.z = L.START.z; this.p.yaw = L.START.yaw; this.p.pitch = -0.1; this.p.y = 0; this.view.node = 4; this.nav.node = -1;
-    this.t = 0; this.frac = 0; this.ds = newDayStats(); this.speedMul = 1; this.ticketsOpen = false; this.ticketSel = -1; feel.reset();
+    this.t = 0; this.frac = 0; this.ds = newDayStats(); this.realT = 0; this.resumed = false; this.speedMul = 1; this.ticketsOpen = false; this.ticketSel = -1; feel.reset();
     beginService(this.mastery); this.flowEntered = false; // maîtrise : chaîne, Flow et menus du service repartent de zéro
     checkTipUnlocks(this.mastery, this.tipCtx()); // astuces liées à l'équipe et aux améliorations achetées la veille
     this.tut.on = !this.endless && s.day === 1 && !s.tutorialDone; this.tut.step = 1; this.tut.done.clear();
@@ -279,10 +282,12 @@ export class Game {
       }
       // Temps
       this.t = s.time ?? 0; this.frac = s.frac ?? 0;
+      // Compteurs du service (lot 12) : avant, ils repartaient de zéro et les clients déjà servis ne comptaient plus pour l'objectif.
+      this.ds = { ...newDayStats(), ...(s._midDayStats ?? {}) }; this.realT = s._midDayReal ?? 0; this.resumed = true;
       this.phase = "running";
 
       // Nettoyer les marqueurs
-      s._midDay = false; s._midDayTime = undefined; s._midDayFrac = undefined; s._midDayBoosts = undefined;
+      s._midDay = false; s._midDayTime = undefined; s._midDayFrac = undefined; s._midDayBoosts = undefined; s._midDayStats = undefined; s._midDayReal = undefined;
       s.service = undefined; s.kitchen = undefined; s.player = undefined;
 
       // UI et audio
@@ -315,6 +320,7 @@ export class Game {
   endDay() {
     this.phase = "idle"; input.active = false; input.releaseLock();
     const s = this.save, d = this.def;
+    this.logDay(this.ds.served >= d.goal || this.endless ? "met" : "failed");
     const wages = Math.min(wageTotal(s), s.money);
     s.money -= wages;
     const met = this.ds.served >= d.goal || this.endless;
@@ -459,6 +465,7 @@ export class Game {
       _midDayTime: this.t,
       _midDayFrac: this.frac,
       _midDayBoosts: [...this.boostIds],
+      _midDayStats: { ...this.ds }, _midDayReal: this.realT,
     };
     // Sauvegarder dans l'emplacement actuel
     writeSlot(this.slot, midState);
@@ -523,7 +530,15 @@ export class Game {
   private leaveMenu() { this.inMenu = false; this.world.sway = false; for (const w of this.walkers) w.rig.root.visible = false; }
 
   quitToMenu() { if (this.phase === "town" || this.phase === "shop") { this.world.unloadTown(); this.world.sun.castShadow = getSettings().quality !== "low"; ui.set({ town: null, shopDialog: null, catalog: null }); this.refreshWorld(); } feel.reset(); this.phase = "idle"; this.paused = false; input.active = false; input.releaseLock(); this.svc?.clearAll(); ui.set({ screen: "menu", paused: false, cine: null, dialog: null }); audio.suspend(false); audio.setIntensity(0); audio.setCrowd(0); audio.music("menu", "calm"); audio.zone(null); audio.ambience("sun"); this.menuScene(); }
-  restartDay() { if (this.snap) Object.assign(this.save, this.keepDiscoveries(JSON.parse(JSON.stringify(this.snap)))); this.paused = false; this.startService(); }
+  /** Journal de parties (lot 12) : une ligne par service terminé ou recommencé, gardée en local (src/systems/playlog.ts). */
+  logDay(outcome: Outcome) {
+    const s = this.save, ds = this.ds, set = getSettings();
+    recordDay({ v: 1, at: new Date().toISOString(), slot: this.slot, day: s.day, endless: this.endless, attempt: s.fails + 1, outcome,
+      goal: this.def.goal, served: ds.served, arrived: ds.arrived, angry: ds.angry, burnt: ds.burnt, perfect: ds.perfect, earned: ds.earned, tips: ds.tips,
+      gameSec: this.t, realSec: this.realT, resumed: this.resumed, assist: !!set.assist, adaptive: !!set.adaptive,
+      boosts: this.boostIds.length - this.raresUsed().length, rares: this.raresUsed().length });
+  }
+  restartDay() { if (this.phase === "running" || this.phase === "closing") this.logDay("restart"); if (this.snap) Object.assign(this.save, this.keepDiscoveries(JSON.parse(JSON.stringify(this.snap)))); this.paused = false; this.startService(); }
 
   // ------------------------------------------------------------------ histoire / notes
   // ------------------------------------------------------------------ quêtes et collections (phase 2 / lots 5–6)
@@ -1002,6 +1017,7 @@ export class Game {
     this.heldGroup.visible = true;
     if (!this.started || this.phase === "idle") { this.updateMenu(dt); this.heldGroup.visible = false; this.tags.begin(); this.tags.end(); return; }
     if (this.paused) return;
+    this.realT += dt;
     // --- horloge
     // Hit-stop (src/core/feel) : seule la simulation ralentit ; entrées, caméra et visée restent en temps réel.
     const sim = dt * feel.timeScale;

@@ -31,8 +31,8 @@ interface TableRT { def: L.TableDef; seats: (Cust | null)[]; dirty: number; dirt
 
 /** `perfect` : commandes parfaites ; `streak` / `bestStreak` : série en cours / meilleure série de commandes parfaites
  *  d'affilée (une commande non parfaite ou un client parti fâché remet la série à zéro). */
-export interface DayStats { served: number; angry: number; earned: number; tips: number; combos: number; burnt: number; fast: number; critic: boolean | null; perfect: number; streak: number; bestStreak: number }
-export const newDayStats = (): DayStats => ({ served: 0, angry: 0, earned: 0, tips: 0, combos: 0, burnt: 0, fast: 0, critic: null, perfect: 0, streak: 0, bestStreak: 0 });
+export interface DayStats { served: number; arrived: number; angry: number; earned: number; tips: number; combos: number; burnt: number; fast: number; critic: boolean | null; perfect: number; streak: number; bestStreak: number }
+export const newDayStats = (): DayStats => ({ served: 0, arrived: 0, angry: 0, earned: 0, tips: 0, combos: 0, burnt: 0, fast: 0, critic: null, perfect: 0, streak: 0, bestStreak: 0 });
 
 export interface SvcHost {
   world: World; save: SaveData; stats: Stats; kitchen: Kitchen; def: DayDef; frac: number; tables: string[]; plates: number; assist: boolean;
@@ -107,7 +107,7 @@ export class Service {
     const c = this.newCust("window", opts); if (!c) return null;
     this.place(c, L.STREET_SPAWN.x + rnd(-0.3, 0.3), L.STREET_SPAWN.z);
     c.path = [{ x: 4.4, z: 3.6 }]; c.spot = undefined;
-    this.custs.push(c); return c;
+    this.custs.push(c); this.h.ds.arrived++; return c;
   }
 
   freeSeats(): { t: TableRT; i: number }[] { const out: { t: TableRT; i: number }[] = []; for (const id of this.h.tables) { const t = this.tablesRT[id]; if (t.dirty > 0) continue; t.seats.forEach((s, i) => { if (!s) out.push({ t, i }); }); } return out; }
@@ -122,7 +122,7 @@ export class Service {
     const start = t.def.area === "terrace" ? { x: 5.8, z: -13 } : { x: L.STREET_SPAWN.x + 1, z: -13 };
     this.place(c, start.x, start.z);
     c.path = t.def.area === "terrace" ? [{ x: 5.0, z: -9.6 }, { x: 4.4, z: -8.8 }, { x: seat.x, z: seat.z + (seat.face === 0 ? -0.5 : 0.5) }, { x: seat.x, z: seat.z }] : [{ x: 4.6, z: -9.0 }, ...L.routeTo(t.def, seat, "door")];
-    this.custs.push(c); return c;
+    this.custs.push(c); this.h.ds.arrived++; return c;
   }
 
   spawnParty(n: number) {
@@ -439,73 +439,41 @@ export class Service {
     this.walkT = data.walkT ?? 3;
     this.pendingPlates = data.pendingPlates ?? [];
 
-    // Clients
+    // Clients (lot 12) : avant, les clients revenaient sans modèle 3D (rig null) et la boucle du jeu plantait à la
+    // première image ; les places (tables, fenêtre) recevaient des COPIES des clients, jamais servies ni libérées.
+    // Désormais : un modèle par client, remis à sa place, et les places pointent vers les mêmes objets que custs.
     this.custs = [];
-    if (data.custs) {
-      for (const c of data.custs) {
-        const cust = { ...c, rig: null as any };
-        this.custs.push(cust);
-      }
-    }
+    const byId = new Map<number, Cust>();
+    const revive = (c: any): Cust | null => {
+      if (!c || typeof c.id !== "number" || !c.arch || !Array.isArray(c.order)) return null;
+      const known = byId.get(c.id); if (known) return known;
+      const nm = c.named ? NAMED[c.named] : undefined;
+      const species = nm?.species ?? c.species ?? CROWD_SPECIES[0];
+      const rig = buildAnimal({ species, hat: nm?.hat ?? "mint", hatKind: nm?.hatKind ?? "none", apron: undefined });
+      const cust: Cust = { ...c, species, rig, path: (c.path ?? []).map((p: any) => ({ ...p })), order: [...c.order], got: [...(c.got ?? c.order.map(() => false))], qual: [...(c.qual ?? [])], spot: c.spot ? { ...c.spot } : undefined };
+      rig.root.position.set(cust.x ?? 0, cust.y ?? 0, cust.z ?? 0); rig.root.rotation.y = cust.face ?? 0;
+      this.h.world.scene.add(rig.root);
+      byId.set(cust.id, cust); uid = Math.max(uid, cust.id + 1);
+      return cust;
+    };
+    for (const c of data.custs ?? []) { const x = revive(c); if (x && x.state !== "gone") this.custs.push(x); }
+    const link = (c: any): Cust | null => (c && typeof c.id === "number" ? byId.get(c.id) ?? null : null);
 
-    // Tables
+    // Tables : saleté et places (mêmes objets que custs ; un client absent de custs ne bloque plus sa place)
     if (data.tablesRT) {
       for (const [id, t] of Object.entries(data.tablesRT as Record<string, any>)) {
-        if (!this.tablesRT[id]) continue;
-        const table = this.tablesRT[id];
+        const table = this.tablesRT[id]; if (!table) continue;
         table.dirty = t.dirty ?? 0;
-        if (t.seats) {
-          table.seats = t.seats.map((s: any) => s ? {
-            id: s.id,
-            species: s.species,
-            kind: s.kind,
-            arch: s.arch,
-            named: s.named,
-            critic: s.critic,
-            state: s.state,
-            path: s.path?.map((p: any) => ({ ...p })) ?? [],
-            x: s.x, y: s.y, z: s.z, face: s.face,
-            order: [...(s.order ?? [])],
-            got: [...(s.got ?? [])],
-            qual: [...(s.qual ?? [])],
-            patience: s.patience, pmax: s.pmax,
-            table: s.table, seat: s.seat,
-            spot: s.spot ? { ...s.spot } : undefined,
-            eatT: s.eatT, mode: s.mode, timer: s.timer,
-            happy: s.happy, quip: s.quip, quipT: s.quipT,
-            plates: s.plates, tipMul: s.tipMul,
-            rig: null as any,
-          } : null);
-        }
+        if (Array.isArray(t.seats)) table.seats = table.seats.map((_, i) => link(t.seats[i]));
       }
     }
 
-    // Walkers (PNJ qui marchent)
+    // Passants : décor seulement, ils ne sont pas restaurés (de nouveaux arrivent tout seuls).
     this.walkers = [];
-    if (data.walkers) {
-      for (const w of data.walkers as any[]) {
-        this.walkers.push({ x: w.x, z: w.z, v: w.v, rig: null as any });
-      }
-    }
 
-    // Win spots (fenêtre)
+    // Places de la fenêtre
     this.winSpots = [null, null];
-    if (data.winSpots) {
-      this.winSpots = data.winSpots.map((s: any) => s ? {
-        id: s.id, species: s.species, kind: s.kind, arch: s.arch,
-        named: s.named, critic: s.critic, state: s.state,
-        path: s.path?.map((p: any) => ({ ...p })) ?? [],
-        x: s.x, y: s.y, z: s.z, face: s.face,
-        order: [...(s.order ?? [])], got: [...(s.got ?? [])],
-        qual: [...(s.qual ?? [])], patience: s.patience, pmax: s.pmax,
-        table: s.table, seat: s.seat,
-        spot: s.spot ? { ...s.spot } : undefined,
-        eatT: s.eatT, mode: s.mode, timer: s.timer,
-        happy: s.happy, quip: s.quip, quipT: s.quipT,
-        plates: s.plates, tipMul: s.tipMul,
-        rig: null as any,
-      } : null);
-    }
+    if (Array.isArray(data.winSpots)) this.winSpots = [link(data.winSpots[0]), link(data.winSpots[1])];
   }
 }
 

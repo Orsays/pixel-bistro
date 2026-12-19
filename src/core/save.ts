@@ -40,6 +40,9 @@ export interface SaveData {
   _midDayFrac?: number;
   /** Provisions actives pendant le service sauvegardé (le panier, lui, est déjà vidé au début du service). */
   _midDayBoosts?: string[];
+  /** Compteurs du service sauvegardé (servis, clients arrivés, fâchés…) et temps réel joué (lot 12). */
+  _midDayStats?: Record<string, number | boolean | null>;
+  _midDayReal?: number;
   /** État complet du service pour reprise exacte (Lot 12). */
   service?: any;
   kitchen?: any;
@@ -153,7 +156,21 @@ export function migrate(raw: any): SaveData | null {
   out.eco = cleanEcoState(d.eco);
   out.townPhase = d.townPhase === "evening" ? "evening" : "none";
   if (d._midDayBoosts !== undefined) out._midDayBoosts = [...new Set(strArr(d._midDayBoosts))].slice(0, 16);
+  if (d._midDayStats !== undefined) out._midDayStats = cleanMidDayStats(d._midDayStats);
+  if (d._midDayReal !== undefined) out._midDayReal = typeof d._midDayReal === "number" && Number.isFinite(d._midDayReal) && d._midDayReal >= 0 ? d._midDayReal : 0;
   delete (out as any).currentShopId;
+  return out;
+}
+
+/** Compteurs de mi-journée : nombres finis positifs, booléens ou null seulement, 24 clés au plus (sauvegarde importée). */
+export function cleanMidDayStats(x: unknown): Record<string, number | boolean | null> {
+  const out: Record<string, number | boolean | null> = {};
+  if (!x || typeof x !== "object" || Array.isArray(x)) return out;
+  for (const [k, v] of Object.entries(x).slice(0, 24)) {
+    if (!/^[a-zA-Z]{1,24}$/.test(k)) continue;
+    if (typeof v === "number" && Number.isFinite(v) && v >= 0) out[k] = v;
+    else if (typeof v === "boolean" || v === null) out[k] = v;
+  }
   return out;
 }
 

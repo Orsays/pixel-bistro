@@ -22,6 +22,7 @@ import type { Line, RecordKey } from "../gameplay/recap";
 import { DialogBox } from "./dialogbox";
 import { ShopFront } from "./shopfront";
 import "./recap.css";
+import { loadLog, downloadLog, clearLog } from "../systems/playlog";
 
 /** Portrait d'un personnage : icône pixel de son espèce (rabbit, bear, cat, frog, duck, owl, badger, fox, mouse). */
 const Portrait = ({ species }: { species: string }) => <div className="portrait"><Icon name={species} /></div>;
@@ -431,9 +432,27 @@ export function Settings() {
       <h3>{t("ui.keys")}</h3>
       <div className="keys">{Object.keys(DEFAULT_KEYS).map((a) => <button key={a} className="btn small" onClick={() => setBind(a)}>{t("ui.k_" + a)}: {bind === a ? t("ui.rebind") : s.keys[a].join(" / ")}</button>)}
         <button className="btn small" onClick={() => up({ keys: JSON.parse(JSON.stringify(DEFAULT_KEYS)) })}>{t("ui.resetKeys")}</button></div>
+      <PlayLog />
       <div className="row"><Btn onClick={() => document.documentElement.requestFullscreen?.().catch(() => {})}>{t("ui.fullscreen")}</Btn>
         <Btn kind="primary" onClick={back}>{t("ui.back")}</Btn></div>
     </Panel>
+  );
+}
+
+/** Journal de parties (lot 12) : compte, export JSON/CSV, effacement confirmé. */
+function PlayLog() {
+  const [n, setN] = useState(() => loadLog().length);
+  const clear = () => { if (n && window.confirm(t("ui.playlogConfirm", { n }))) { clearLog(); setN(0); } };
+  return (
+    <section className="playlog" data-playlog={n}>
+      <h3>{t("ui.playlog")}</h3>
+      <p>{t("ui.playlogDesc", { n })}</p>
+      <div className="row">
+        <button className="btn small" data-playlog-export="json" disabled={!n} onClick={() => downloadLog("json")}><Icon name="download" /> {t("ui.playlogJson")}</button>
+        <button className="btn small" data-playlog-export="csv" disabled={!n} onClick={() => downloadLog("csv")}><Icon name="download" /> {t("ui.playlogCsv")}</button>
+        <button className="btn small" data-playlog-clear disabled={!n} onClick={clear}>{t("ui.playlogClear")}</button>
+      </div>
+    </section>
   );
 }
 

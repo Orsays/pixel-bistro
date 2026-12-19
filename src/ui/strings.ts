@@ -56,6 +56,8 @@ const UI: Row[] = ns("ui", [
   ["removeTop", "Retirer : {n}", "Take off: {n}"],
   ["ticketOpacity", "Opacité des tickets", "Ticket opacity"], ["k_recipes", "Livre de recettes (maintenir : fiches épinglées)", "Recipe book (hold: pinned cards)"],
   ["k_saveMidDay", "Sauvegarde en plein service", "Mid-service save"], ["k_quest", "Quête suivie suivante", "Next tracked quest"],
+  ["playlog", "Journal de parties", "Play log"], ["playlogDesc", "{n} services notés sur cet appareil (servis, objectif, échecs, durée). Rien n'est envoyé : exporte le fichier pour le partager.", "{n} services recorded on this device (served, goal, fails, duration). Nothing is sent: export the file to share it."],
+  ["playlogJson", "Exporter (JSON)", "Export (JSON)"], ["playlogCsv", "Exporter (CSV)", "Export (CSV)"], ["playlogClear", "Effacer le journal", "Clear the log"], ["playlogConfirm", "Effacer les {n} lignes du journal ?", "Clear the {n} log rows?"],
   ["noSave", "Aucune partie enregistrée pour l'instant", "No saved game yet"], ["lastSession", "Dernière session : {d}", "Last played: {d}"],
   ["savedGames", "Parties enregistrées", "Saved games"], ["startHere", "Commencer ici", "Start here"], ["version", "Version {v}", "Version {v}"],
   ["confirmReplace", "Remplacer la partie de {n} (jour {d}) ? Elle sera effacée.", "Replace {n}'s game (day {d})? It will be erased."],
