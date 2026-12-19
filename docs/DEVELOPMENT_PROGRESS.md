@@ -30,6 +30,7 @@ npm run check   # typecheck (src + tests + scripts) → vitest → build
 | 2 — lot 14 : HUD au PC, consigne de test | ✅ Terminé et testé | 19/12/2026 | inventaire des boutons du HUD avec souris capturée : 1 vrai blocage (tutoriel impossible à passer au PC) corrigé via le menu Pause ; touches affichées sur les boutons ; aide acceptée notée dans le journal (`skip`) ; `docs/PLAYTEST.md` ; E2E `hudpc` (14 contrôles) |
 | 2 — lot 15 : restaurer une ancienne partie | ✅ Terminé et testé | 19/12/2026 | menu « Parties enregistrées » → « Anciennes parties » : copie de l'archive d'avant v7 restaurée dans un emplacement vide (jamais d'écrasement), original téléchargeable ; 2 défauts du menu corrigés ; 3 tests + E2E `legacy` (12 contrôles) |
 | 2 — lot 16 : nouvelle musique | ✅ Générée et branchée, **non écoutée** | 19/12/2026 | `scripts/gen_music_bistro.py` : 8 pistes « bistro » (valse musette, swing manouche, bossa, ballade) en OGG stéréo, 6 Mo au lieu de 75 Mo ; bilan de journée avec sa piste (avant : synthé de secours) ; mesures dans `docs/MUSIC.md` |
+| 2 — lot 17 : ingrédients rares dans la Collection | ✅ Terminé et testé | 19/12/2026 | section « Ingrédients rares » : 6 cases (trouvé = obtenu une fois, stock, bonus ; sinon verrouillé) ; `rareCatalog` ; 1 test + 3 contrôles dans l'E2E `cellar` |
 | 2 — lots suivants | ⏳ À faire | | voir « Tâches restantes » |
 | 3 à 9 | ⏳ À faire | | voir roadmap |
 
@@ -276,7 +277,7 @@ Déplacement 1re personne, cuisine, service, économie (stocks, fournisseurs, ma
 
 ## Tâches restantes immédiates
 0. Faire jouer 2–3 personnes (consigne : `docs/PLAYTEST.md`) (jours 1–15), récupérer leurs exports JSON, lancer `npm run calibrate`, puis ajuster les profils des simulateurs.
-1. Phase 2, suite : ~~quêtes à la reprise de mi-journée~~ (lot 13) ; ingrédients rares dans l'écran Collection ; ~~bouton « restaurer l'ancienne sauvegarde »~~ (lot 15).
+1. Phase 2, suite : ~~quêtes à la reprise de mi-journée~~ (lot 13) ; ~~ingrédients rares dans l'écran Collection~~ (lot 17) ; ~~bouton « restaurer l'ancienne sauvegarde »~~ (lot 15).
 2. ~~Rendre `scripts/balance.ts` exécutable~~ (fait, lot 10). Rééquilibrage du début fait (lot 11) ; suite : mesurer de vraies parties (jours 9–14), et rapprocher les deux simulateurs. Ancienne note : : `vite-node` absent de `node_modules` (le README indique `npx vite-node`). Option : ajouter `tsx` ou `vite-node` en devDependency, puis script `npm run balance`. Le script a été retiré de `package.json` pour ne pas laisser une commande cassée.
 3. Mettre à jour README et QA_REPORT (chiffres obsolètes).
 

@@ -820,6 +820,8 @@ const TOWN: Row[] = [
 const QUEST: Row[] = [
   ...ns("inv", [
     ["collections", "Collections", "Collections"], ["keepsakes", "Souvenirs", "Keepsakes"],
+    ["rares", "Ingrédients rares", "Rare ingredients"], ["raresHint", "Rangés dans la cave (ouverte dès le jour {d}). Pendant le service, {n} au plus par jour, pour un petit bonus.", "Stored in the cellar (open from day {d}). During service, up to {n} a day, for a small bonus."],
+    ["rareOwned", "En stock : {n}", "In stock: {n}"], ["rareUnknown", "Pas encore trouvé", "Not found yet"],
     ["claimed", "Récompense reçue", "Reward received"], ["reward", "Récompense : {n} €", "Reward: {n} €"],
     ["colDone", "Collection complète : {n} !", "Collection complete: {n}!"],
   ]),

@@ -63,6 +63,11 @@ export function keepCellar<T extends CellarTarget>(into: T, from: CellarTarget):
   return into;
 }
 
+/** Catalogue des ingrédients rares pour l'écran Collection (lot 17) : tous, dans l'ordre du catalogue ; `found` = déjà
+ *  obtenu au moins une fois (même utilisé depuis), `n` = quantité possédée. */
+export const rareCatalog = (inv: InvState) =>
+  RARES.map((r) => { const id = rareItem(r.id); return { id, icon: r.icon, fx: r.fx, n: countItem(inv, id), found: inv.order.includes(id) }; });
+
 /** Ingrédients rares possédés (ordre du catalogue) avec leur quantité. */
 export const raresOwned = (inv: InvState) =>
   RARES.map((r) => ({ id: rareItem(r.id), n: countItem(inv, rareItem(r.id)), fx: r.fx, icon: r.icon })).filter((r) => r.n > 0);

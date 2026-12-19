@@ -113,6 +113,16 @@ const after = await g(async () => {
 check(after.open === true && after.day === next.day && !after.jarTaken && after.active === 0, `jour ${after.day} : cave toujours ouverte, nouveau bocal (${after.jar}), bonus remis à zéro`);
 check(after.owned.length >= 1, `ingrédients conservés après rechargement : ${after.owned}`);
 
+// 9. Écran Collection (lot 17) : les 6 ingrédients rares, trouvés avec stock et bonus, les autres verrouillés
+await g(async () => { const G = window.__game; const { ui } = await import("/src/ui/store.ts"); G.pause(true); ui.set({ screen: "collection" }); });
+await p.waitForSelector("[data-rare]", { timeout: 4000 }).catch(() => {});
+const col = await g(() => [...document.querySelectorAll("[data-rare]")].map((e) => ({ id: e.dataset.rare, n: +e.dataset.n, on: e.classList.contains("on"), text: e.textContent })));
+const inv = await g(() => window.__game.save.inventory);
+check(col.length === 6, `Collection : ${col.length} ingrédients rares affichés`);
+check(col.every((c) => c.on === inv.order.includes(c.id) && c.n === (inv.items[c.id] ?? 0)), `Collection : trouvés et quantités conformes à l'inventaire (${col.filter((c) => c.on).map((c) => c.id + "×" + c.n).join(", ")})`);
+check(col.filter((c) => c.on).every((c) => /En stock/.test(c.text)) && col.filter((c) => !c.on).every((c) => /Pas encore trouvé/.test(c.text)), "Collection : textes des cases (stock, bonus, « Pas encore trouvé »)");
+await p.screenshot({ path: "docs/screens/collection-rares.png" });
+
 check(logs.length === 0, "aucune erreur console" + (logs.length ? " : " + logs.slice(0, 5).join(" | ") : ""));
 await b.close();
 console.log(fails.length ? `${fails.length} échec(s)` : "Tout est OK");

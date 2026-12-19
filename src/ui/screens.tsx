@@ -23,6 +23,7 @@ import { DialogBox } from "./dialogbox";
 import { ShopFront } from "./shopfront";
 import "./recap.css";
 import { loadLog, downloadLog, clearLog } from "../systems/playlog";
+import { rareCatalog, CELLAR_DAY, RARE_USE_MAX } from "../systems/cellar";
 
 /** Portrait d'un personnage : icône pixel de son espèce (rabbit, bear, cat, frog, duck, owl, badger, fox, mouse). */
 const Portrait = ({ species }: { species: string }) => <div className="portrait"><Icon name={species} /></div>;
@@ -300,6 +301,19 @@ export function Collection() {
         <p key={col.id} data-col={col.id} className={"colrow" + (p.done ? " done" : "")}><Icon name={col.icon} /> {t(`inv.col.${col.id}`)} — {p.have}/{p.total} · {p.claimed ? <b>{t("inv.claimed")}</b> : t("inv.reward", { n: money && "n" in money ? money.n : 0 })}</p>); })}</div>
       <h3>{t("inv.keepsakes")}</h3>
       <div className="row">{KEEPSAKE_CHARS.map((ch) => <span key={ch} data-keepsake={ch} className={"cell " + (hasItem(inv, keepsakeItem(ch)) ? "on" : "")}>{hasItem(inv, keepsakeItem(ch)) ? <Icon name="gift" label={t(`inv.keep.${ch}`)} /> : "?"}</span>)}</div>
+      {/* Lot 17 : ingrédients rares de la cave (avant : visibles seulement dans la cave). */}
+      <h3>{t("inv.rares")}</h3>
+      <p className="rares-hint">{t("inv.raresHint", { d: CELLAR_DAY, n: RARE_USE_MAX })}</p>
+      <div className="rares">{rareCatalog(inv).map((r) => (
+        <div key={r.id} data-rare={r.id} data-n={r.n} className={"rare-cell cell" + (r.found ? " on" : "") + (fresh.has(r.id) ? " new" : "")}>
+          {r.found ? <>
+            <Icon name={r.icon} label={t("inv.item." + r.id)} />
+            <b>{t("inv.item." + r.id)}</b>
+            <small>{Object.keys(r.fx).map((k) => t("cellar.fx." + k)).join(", ")}</small>
+            <em>{t("inv.rareOwned", { n: r.n })}</em>
+          </> : <><Icon name="lock" label={t("inv.rareUnknown")} /><small>{t("inv.rareUnknown")}</small></>}
+        </div>
+      ))}</div>
       <Btn onClick={() => ui.set({ screen: game.phase === "idle" && ui.get().dayEnd == null && !game.save.seen.length ? "menu" : game.save.seen.length ? backFromCollection() : "menu" })}>{t("ui.back")}</Btn>
     </Panel>
   );

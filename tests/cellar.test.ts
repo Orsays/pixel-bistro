@@ -1,6 +1,6 @@
 // Cave interactive (phase 2 / lot 8) : ouverture, bocal du jour, ingrédients rares, bonus de service, quête, sauvegarde.
 import { describe, it, expect } from "vitest";
-import { CELLAR_DAY, RARE_USE_MAX, keepCellar, cellarAvailable, cellarOpened, openCellar, jarOfDay, jarTaken, takeJar, useRare, raresOwned, CELLAR_JAR_FLAG } from "../src/systems/cellar";
+import { CELLAR_DAY, RARE_USE_MAX, keepCellar, cellarAvailable, cellarOpened, openCellar, jarOfDay, jarTaken, takeJar, useRare, raresOwned, CELLAR_JAR_FLAG, rareCatalog } from "../src/systems/cellar";
 import { RARES, RARE_MAX, rareItem, ITEM_BY_ID } from "../src/data/items";
 import { newFlags, getFlag } from "../src/systems/flags";
 import { newInventory, addItem, countItem, serializeInventory, deserializeInventory } from "../src/systems/inventory";
@@ -103,5 +103,23 @@ describe("cave : quête et sauvegarde", () => {
     expect(countItem(m.inventory, rareItem("saffron"))).toBe(3); expect(countItem(m.inventory, jarOfDay(16))).toBeGreaterThan(0);
     const bad = deserializeInventory({ ...serializeInventory(m.inventory), items: { ...m.inventory.items, [rareItem("truffle")]: 99 } });
     expect(countItem(bad, rareItem("truffle"))).toBeLessThanOrEqual(RARE_MAX);
+  });
+});
+
+describe("collection : ingrédients rares (lot 17)", () => {
+  it("rareCatalog : les 6 dans l'ordre du catalogue ; trouvé = obtenu une fois, même utilisé depuis", async () => {
+    const { newInventory, addItem, removeItem } = await import("../src/systems/inventory");
+    const { RARES, rareItem } = await import("../src/data/items");
+    const inv = newInventory();
+    let c = rareCatalog(inv);
+    expect(c.map((r) => r.id)).toEqual(RARES.map((r) => rareItem(r.id)));
+    expect(c.every((r) => !r.found && r.n === 0)).toBe(true);
+    addItem(inv, "rare_honey", 2); addItem(inv, "rare_truffle", 1); removeItem(inv, "rare_truffle", 1);
+    c = rareCatalog(inv);
+    const by = Object.fromEntries(c.map((r) => [r.id, r]));
+    expect(by.rare_honey).toMatchObject({ found: true, n: 2 });
+    expect(by.rare_truffle).toMatchObject({ found: true, n: 0 });
+    expect(by.rare_cider).toMatchObject({ found: false, n: 0 });
+    expect(Object.keys(by.rare_honey.fx).length).toBeGreaterThan(0);
   });
 });
