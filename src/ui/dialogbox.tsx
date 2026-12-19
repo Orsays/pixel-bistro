@@ -20,15 +20,20 @@ export function DialogBox() {
   const btns = useRef<(HTMLButtonElement | null)[]>([]);
   const text = d?.text ?? "";
   const typing = shown < text.length;
+  // Lot 18 : « tout afficher » (clic, Échap) arrête la machine à écrire. Avant, son minuteur continuait et ramenait le
+  // texte en arrière : le clic était perdu (un clic sur un choix pendant l'écriture ne faisait rien).
+  const revealed = useRef(false);
+  const reveal = () => { revealed.current = true; setShown(text.length); };
 
   // Machine à écrire : relancée à chaque nouvelle réplique (clé incrémentée par le jeu)
   useEffect(() => {
     if (!d) return;
-    setSel(0);
+    setSel(0); revealed.current = false;
     if (getSettings().reduceMotion) { setShown(text.length); return; }
     setShown(0);
     let i = 0;
     const id = window.setInterval(() => {
+      if (revealed.current) { window.clearInterval(id); return; }
       i += 1;
       setShown(i);
       if (i % 3 === 0 && /\w/.test(text[i] ?? "")) audio.sfx("blip", { voice: d.voice, i: text.charCodeAt(i) });
@@ -41,7 +46,7 @@ export function DialogBox() {
   const enabled = choices.map((c, i) => (c.disabled ? -1 : i)).filter((i) => i >= 0);
   const choose = (i: number) => {
     const c = choices[i]; if (!c) return;
-    if (typing) { setShown(text.length); return; }
+    if (typing) { reveal(); return; }
     if (c.disabled) { audio.sfx("worry"); return; }
     audio.sfx("pop"); game.town.choose(c.id);
   };
@@ -61,7 +66,7 @@ export function DialogBox() {
         case "Enter": case "NumpadEnter": case "Space": case "KeyE": e.preventDefault(); choose(sel); break;
         case "Escape": case "Backspace": {
           e.preventDefault();
-   if (typing) { setShown(text.length); break; }
+   if (typing) { reveal(); break; }
    if (d.canBack) { game.town.back(); break; }
    const out = choices.findIndex((c) => c.id === "bye" || c.id === "leave");
           if (out >= 0) choose(out);
@@ -97,7 +102,7 @@ export function DialogBox() {
      <span className="dlg-money"><Icon name="coin" /> {d.money} €</span>
    </div>
         </header>
- <p className="dlg-text" aria-live="polite" onClick={() => typing && setShown(text.length)}>
+ <p className="dlg-text" aria-live="polite" onClick={() => typing && reveal()}>
    {text.slice(0, shown)}{typing && <span className="dlg-caret" aria-hidden="true">_</span>}
  </p>
  <nav className="dlg-choices">

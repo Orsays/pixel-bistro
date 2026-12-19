@@ -39,7 +39,9 @@ function Trend({ v }: { v: -1 | 0 | 1 }) {
 
 export function ShopFront() {
   const { catalog, rev } = useUI();
-  const [sel, setSel] = useState(0);
+  // Lot 18 : la sélection suit l'ARTICLE (identifiant), pas sa position. Avant : après un achat la liste se réordonne,
+  // l'index restait le même et désignait un autre article (deux clics au même endroit = deux achats différents).
+  const [selId, setSelId] = useState<string | null>(null);
   const rows = useRef<(HTMLButtonElement | null)[]>([]);
   const shopId = catalog as ShopId | null;
   const quotes: Quote[] = shopId ? game.town.catalogQuotes() : [];
@@ -47,9 +49,11 @@ export function ShopFront() {
   const rank = (q: Quote) => (q.blocked === null ? (q.affordable ? 0 : 1) : q.blocked === "owned" ? 4 : q.blocked === "pending" || q.blocked === "basket" ? 3 : 2);
   const list = [...quotes].sort((a, b) => rank(a) - rank(b) || (a.kind === b.kind ? 0 : a.kind === "upgrade" ? -1 : 1));
   const money = game.save.money;
+  const sel = Math.max(0, list.findIndex((q) => q.id === selId));
+  const setSel = (i: number) => setSelId(list[i]?.id ?? null);
   const cur = list[Math.min(sel, Math.max(0, list.length - 1))];
 
-  useEffect(() => { setSel(0); }, [shopId]);
+  useEffect(() => { setSelId(null); }, [shopId]);
   useEffect(() => { rows.current[sel]?.focus({ preventScroll: false }); }, [sel, shopId]);
 
   const buyIt = (q?: Quote) => {
@@ -66,8 +70,8 @@ export function ShopFront() {
       // React réinstalle aussitôt le clavier du dialogue, qui recevait la même touche (retour arrière involontaire).
       if (["ArrowUp", "KeyW", "ArrowDown", "KeyS", "Enter", "NumpadEnter", "Space", "Escape", "Backspace", "KeyB"].includes(e.code)) e.stopImmediatePropagation();
       switch (e.code) {
-        case "ArrowUp": case "KeyW": e.preventDefault(); setSel((i) => (i - 1 + list.length) % Math.max(1, list.length)); audio.sfx("place"); break;
- case "ArrowDown": case "KeyS": e.preventDefault(); setSel((i) => (i + 1) % Math.max(1, list.length)); audio.sfx("place"); break;
+        case "ArrowUp": case "KeyW": e.preventDefault(); setSel((sel - 1 + list.length) % Math.max(1, list.length)); audio.sfx("place"); break;
+ case "ArrowDown": case "KeyS": e.preventDefault(); setSel((sel + 1) % Math.max(1, list.length)); audio.sfx("place"); break;
         case "Enter": case "NumpadEnter": case "Space": e.preventDefault(); buyIt(cur); break;
  case "Escape": case "Backspace": case "KeyB": e.preventDefault(); close(); break;
       }
@@ -97,7 +101,7 @@ export function ShopFront() {
 return (
          <button key={q.id} ref={(el) => { rows.current[i] = el; }} role="option" aria-selected={i === sel}
            className={"sf-row" + (i === sel ? " sel" : "") + (q.blocked ? " blocked" : "") + (!q.affordable && !q.blocked ? " poor" : "")}
-           onMouseEnter={() => setSel(i)} onClick={() => { setSel(i); if (i === sel) buyIt(q); }}>
+           onClick={() => setSel(i)} onDoubleClick={() => buyIt(q)} title={t("store.rowHint")}>
     <span className="sf-ic"><Icon name={iconOf(q.id)} /></span>
            <span className="sf-n">
       <b>{game.town.itemName(q.id)}</b>

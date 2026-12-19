@@ -77,3 +77,14 @@ button, select, input, label { pointer-events:auto; font-family:inherit; }
 @media (max-height:520px) { .panel { padding:10px 14px; } .logo span { font-size:36px; } .logo h1 { font-size:36px; } }
 @media (prefers-reduced-motion: reduce) { * { animation:none !important; } }
 .btn.small.on { background:var(--sage); } .track-hint { opacity:.8; font-size:13px; margin:0 0 4px; } /* Journal : quête suivie (lot 9) */
+
+/* Lot 18 : lisibilité. L'audit de mise en page (tests/e2e/layout.mjs) mesurait des textes de 9,9 à 11,7 px dans le
+   HUD, en ville et dans le catalogue : plancher à 12 px (la taille relative d'origine est gardée au-dessus). */
+html body .hud small, html body .hf-lbl, html body .hf-note, html body .hq-text, html body .hq-goal, html body .hg-lbl,
+html body .hmission .reward, html body .hb-key, html body .fps, html body .tw-esc, html body .tw-promo, html body .sf-trend,
+html body .b-low { font-size: max(12px, .8em); }
+/* Curseurs des Réglages : 16 px de haut, sous la taille de cible minimale (24 px, WCAG 2.2). */
+html body .field input[type=range] { min-height: 24px; }
+html body .hq-head b { font-size: max(12px, .92em); }
+html body .hud kbd { font-size: max(12px, .85em); }
+html body .hb-plates b, html body .hmission .mline span, html body .hmission .mline b { font-size: max(12px, 1em); }

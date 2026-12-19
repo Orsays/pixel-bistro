@@ -31,6 +31,7 @@ npm run check   # typecheck (src + tests + scripts) → vitest → build
 | 2 — lot 15 : restaurer une ancienne partie | ✅ Terminé et testé | 19/12/2026 | menu « Parties enregistrées » → « Anciennes parties » : copie de l'archive d'avant v7 restaurée dans un emplacement vide (jamais d'écrasement), original téléchargeable ; 2 défauts du menu corrigés ; 3 tests + E2E `legacy` (12 contrôles) |
 | 2 — lot 16 : nouvelle musique | ✅ Générée et branchée, **non écoutée** | 19/12/2026 | `scripts/gen_music_bistro.py` : 8 pistes « bistro » (valse musette, swing manouche, bossa, ballade) en OGG stéréo, 6 Mo au lieu de 75 Mo ; bilan de journée avec sa piste (avant : synthé de secours) ; mesures dans `docs/MUSIC.md` |
 | 2 — lot 17 : ingrédients rares dans la Collection | ✅ Terminé et testé | 19/12/2026 | section « Ingrédients rares » : 6 cases (trouvé = obtenu une fois, stock, bonus ; sinon verrouillé) ; `rareCatalog` ; 1 test + 3 contrôles dans l'E2E `cellar` |
+| 2 — lot 18 : écrans mesurés, ville et boutiques au PC | ✅ Terminé et testé | 19/12/2026 | audit de mise en page automatique (15 écrans × 2 tailles) ; 3 vrais bugs corrigés (clic perdu pendant l'écriture des répliques, un clic = achat, sélection du catalogue qui changeait d'article) ; textes à 12 px minimum, curseurs à 24 px ; E2E `layout` et `townpc` |
 | 2 — lots suivants | ⏳ À faire | | voir « Tâches restantes » |
 | 3 à 9 | ⏳ À faire | | voir roadmap |
 
@@ -72,6 +73,20 @@ Chaque point a été relu dans le code actuel, puis vérifié **dans le jeu** (v
 **Nouveau bug trouvé et corrigé** (révélé par la contre-épreuve d'occlusion) : dans `pickAt` (`game.ts`), n'importe quelle note dorée touchée par le rayon était prioritaire, même 1,9 m derrière un poste → viser l'évier et appuyer sur E pouvait ramasser une note au sol derrière lui. Désormais une note n'est prioritaire que si elle est dans la hitbox de l'objet touché en premier (posée sur l'îlot, une table, le passe-plat) ou à moins de 0,35 m derrière. Vérifié dans les deux sens (note derrière l'évier ignorée ; note posée sur l'îlot prioritaire).
 
 **Erreurs de test corrigées en cours de route** (pas des bugs du jeu) : la première version du contrôle « mur est de l'étage » passait pour une mauvaise raison (le joueur butait sur la table U2, pas sur le mur) ; le départ a été déplacé et le contrôle exige maintenant x ∈ [2,8 ; 2,95].
+
+## Phase 2 / lot 18 — Écrans mesurés, ville et boutiques au PC (détail, 19/12/2026)
+**Captures « à l'œil » : impossible pour moi** (aucun moyen de voir une image). Remplacé par un audit automatique dans Chromium, `tests/e2e/layout.mjs` → `docs/LAYOUT_AUDIT.md` : 15 écrans (menu, parties, réglages, collection, journal, maîtrise, livre, HUD, pause, cave, bilan, ville, menu de ville, dialogue et catalogue de boutique) en 1280×720 et 844×390. Critères : élément interactif hors écran (hors zone qui défile), recouvert en son centre dans la même couche, cible < 24 px (WCAG 2.2), texte coupé, police < 12 px.
+
+**Trouvé par l'audit et corrigé** : 14 curseurs des Réglages de 16 px de haut (→ 24 px) ; une vingtaine de textes de 9,9 à 11,9 px (HUD : acte, Flow, quête, objectif, mission, touches ; ville : consigne Échap, « promo ce soir » ; catalogue : tendance des prix, « Plus que 2 ! ») → plancher de 12 px dans `src/index.css`, taille d'origine gardée au-dessus. Aucun élément hors écran, coupé ni recouvert. Deux erreurs de ma part corrigées en route : l'audit regroupait les éléments sans classe (défauts masqués) ; une première règle CSS réduisait des textes au lieu de les agrandir.
+
+**Ville et boutiques au PC** (`tests/e2e/townpc.mjs`, vraie capture de souris) : sur la place, clic sur la liste sans effet (attendu : la consigne dit Échap) ; Échap = menu et souris libre ; « Reprendre » recapture ; liste cliquable menu ouvert ; boutique : souris libre, dialogue, catalogue, achat, fermeture, « Au revoir » puis « Partir » : retour sur la place et capture ; touche E devant une porte ; « Rentrer ».
+
+**3 vrais bugs trouvés et corrigés** :
+1. **Dialogues** (`dialogbox.tsx`) : un clic pendant l'écriture d'une réplique devait l'afficher en entier, mais le minuteur de la machine à écrire continuait et ramenait le texte en arrière : clic perdu (y compris clic sur le texte et Échap). Corrigé par un drapeau « révélé » qui arrête le minuteur.
+2. **Catalogue : un clic achetait.** La ligne survolée était sélectionnée, et un clic sur la ligne sélectionnée achetait : cliquer « pour voir » achetait. Désormais : clic = voir, double-clic / Entrée / bouton « Acheter » = acheter ; plus de sélection au survol (en allant vers « Acheter », la souris changeait l'article).
+3. **Catalogue : la sélection suivait la position, pas l'article.** Après un achat la liste se réordonne ; deux clics au même endroit achetaient deux articles différents (mesuré : 187 € au lieu de 92 €). La sélection suit maintenant l'identifiant.
+
+**Limites** : l'audit mesure, il ne juge pas l'esthétique (couleurs, équilibre, lisibilité réelle de la police pixel). Écrans non audités : cinématiques, finale, crédits, écran « équipe ». Le parcours `townpc` est en français seulement.
 
 ## Phase 2 / lot 16 — Nouvelle musique (détail, 19/12/2026)
 **Retour du joueur** : toutes les musiques jugées « pas du tout adaptées ». Cause probable (code de `scripts/gen_music.py`) : instruments = sommes de sinus figées (son d'orgue électronique), chaque note normalisée seule (même volume), mono, sans réverbération ni swing ; et le bilan de fin de journée jouait le synthé de secours en ondes triangle (thème `calm` sans fichier).

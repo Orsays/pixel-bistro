@@ -13,7 +13,7 @@ npm run dev        # http://localhost:5173
 npm run build      # produit dist/index.html (fichier unique, autonome)
 npm run check      # vérification TypeScript (src + tests + scripts), tests unitaires, build
 npm run e2e        # parcours navigateur Playwright (démarre et arrête son propre serveur) -> docs/screens/
-npm run e2e -- play   # un seul parcours (play = menu -> jour 1 -> burger servi ; mastery = maîtrise ; world = collisions, escalier, visée, tactile B ; story = choix et conséquences ; cellar = cave interactive ; hud = quête suivie et Flow ; relations = paliers, boutiques, visiteurs ; quests = quêtes, inventaire, collections ; playlog = journal de parties et reprise de mi-journée ; hudpc = boutons du HUD au PC, souris capturée ; legacy = restaurer une ancienne partie)
+npm run e2e -- play   # un seul parcours (play = menu -> jour 1 -> burger servi ; mastery = maîtrise ; world = collisions, escalier, visée, tactile B ; story = choix et conséquences ; cellar = cave interactive ; hud = quête suivie et Flow ; relations = paliers, boutiques, visiteurs ; quests = quêtes, inventaire, collections ; playlog = journal de parties et reprise de mi-journée ; hudpc = boutons du HUD au PC, souris capturée ; legacy = restaurer une ancienne partie ; townpc = ville et boutiques au PC ; layout = audit de mise en page → docs/LAYOUT_AUDIT.md)
 npm run balance  # simulateur d'équilibrage → docs/BALANCE.md (jours manqués par profil, avec/sans quêtes, maîtrise, cave)
 npm run calibrate -- pixel-bistro-playlog.json  # compare de vraies parties aux simulateurs → docs/CALIBRATION.md
 # (export : Réglages → Journal de parties → Exporter (JSON) ; le journal reste sur l'appareil, rien n'est envoyé)

@@ -915,7 +915,8 @@ const CITY: Row[] = [
     ["requires", "Nécessite : {n}", "Requires: {n}"], ["from", "Dès le jour {n}", "From day {n}"],
     ["close", "Retour au comptoir", "Back to the counter"], ["empty", "Rien à vendre ce soir.", "Nothing for sale tonight."],
     ["bought", "Acheté : {n}", "Bought: {n}"], ["money", "Caisse : {n} €", "Cash: {n} €"],
-    ["hint", "↑↓ : choisir · Entrée : acheter · Échap : retour", "↑↓: choose · Enter: buy · Esc: back"],
+    ["hint", "Clic ou ↑↓ : choisir · Double-clic, Entrée ou « Acheter » : acheter · Échap : retour", "Click or ↑↓: choose · Double-click, Enter or \"Buy\": buy · Esc: back"],
+    ["rowHint", "Clic : voir l'article · Double-clic : acheter", "Click: view item · Double-click: buy"],
     ["catalogPrice", "Prix catalogue : {n} €", "List price: {n} €"],
   ]),
 ];
