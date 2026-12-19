@@ -56,6 +56,8 @@ const MUSIC_FILES: Record<string, string> = {
   closing: "music/closing.ogg",
   finale: "music/finale.ogg",
   evening: "music/closing.ogg", // soirée en ville (lot F) : avant, « calm » = thème synthétisé de secours
+  recap: "music/recap.ogg",
+  calm: "music/recap.ogg", // bilan de fin de journée (lot 16) : avant, synthé de secours en ondes triangle
   // Fallback procédural
   act1: "music/service_normal.ogg",
   act2: "music/service_normal.ogg",

@@ -29,6 +29,7 @@ npm run check   # typecheck (src + tests + scripts) → vitest → build
 | 2 — lot 13 : reprise de mi-journée complète, abandons | ✅ Terminé et testé | 19/12/2026 | argent gagné, quêtes, inventaire, drapeaux, livre et maîtrise gardés à la reprise ; échec après reprise = état d'avant-service (ingrédients rares rendus) ; abandons (retour au menu en plein service) notés dans le journal ; 1 test + E2E `playlog` (22 contrôles) |
 | 2 — lot 14 : HUD au PC, consigne de test | ✅ Terminé et testé | 19/12/2026 | inventaire des boutons du HUD avec souris capturée : 1 vrai blocage (tutoriel impossible à passer au PC) corrigé via le menu Pause ; touches affichées sur les boutons ; aide acceptée notée dans le journal (`skip`) ; `docs/PLAYTEST.md` ; E2E `hudpc` (14 contrôles) |
 | 2 — lot 15 : restaurer une ancienne partie | ✅ Terminé et testé | 19/12/2026 | menu « Parties enregistrées » → « Anciennes parties » : copie de l'archive d'avant v7 restaurée dans un emplacement vide (jamais d'écrasement), original téléchargeable ; 2 défauts du menu corrigés ; 3 tests + E2E `legacy` (12 contrôles) |
+| 2 — lot 16 : nouvelle musique | ✅ Générée et branchée, **non écoutée** | 19/12/2026 | `scripts/gen_music_bistro.py` : 8 pistes « bistro » (valse musette, swing manouche, bossa, ballade) en OGG stéréo, 6 Mo au lieu de 75 Mo ; bilan de journée avec sa piste (avant : synthé de secours) ; mesures dans `docs/MUSIC.md` |
 | 2 — lots suivants | ⏳ À faire | | voir « Tâches restantes » |
 | 3 à 9 | ⏳ À faire | | voir roadmap |
 
@@ -70,6 +71,17 @@ Chaque point a été relu dans le code actuel, puis vérifié **dans le jeu** (v
 **Nouveau bug trouvé et corrigé** (révélé par la contre-épreuve d'occlusion) : dans `pickAt` (`game.ts`), n'importe quelle note dorée touchée par le rayon était prioritaire, même 1,9 m derrière un poste → viser l'évier et appuyer sur E pouvait ramasser une note au sol derrière lui. Désormais une note n'est prioritaire que si elle est dans la hitbox de l'objet touché en premier (posée sur l'îlot, une table, le passe-plat) ou à moins de 0,35 m derrière. Vérifié dans les deux sens (note derrière l'évier ignorée ; note posée sur l'îlot prioritaire).
 
 **Erreurs de test corrigées en cours de route** (pas des bugs du jeu) : la première version du contrôle « mur est de l'étage » passait pour une mauvaise raison (le joueur butait sur la table U2, pas sur le mur) ; le départ a été déplacé et le contrôle exige maintenant x ∈ [2,8 ; 2,95].
+
+## Phase 2 / lot 16 — Nouvelle musique (détail, 19/12/2026)
+**Retour du joueur** : toutes les musiques jugées « pas du tout adaptées ». Cause probable (code de `scripts/gen_music.py`) : instruments = sommes de sinus figées (son d'orgue électronique), chaque note normalisée seule (même volume), mono, sans réverbération ni swing ; et le bilan de fin de journée jouait le synthé de secours en ondes triangle (thème `calm` sans fichier).
+
+**Nouveau générateur** `scripts/gen_music_bistro.py` (Python, numpy/scipy/soundfile, indentation par tabulations) : accordéon musette (3 anches désaccordées), guitare et contrebasse Karplus-Strong, piano électrique FM, célesta, balais ; accords jazz avec conduite des voix, pompe manouche, basse qui marche, mélodies à motifs repris ; swing, stéréo, réverbération de salle ; boucles parfaites (queue ramenée au début, filtres en régime). Niveau aligné sur les anciennes pistes (-19 dB RMS). 8 pistes : menu (valse musette), morning, service_normal (swing manouche 132 bpm), service_intense (152 bpm), afternoon, closing (aussi la soirée en ville), **recap** (nouveau : bilan de journée), finale.
+
+**Branchement** : `MUSIC_FILES` (`recap`, `calm` → recap) ; le chargeur demande l'OGG d'abord pour la musique (pas de 404) ; anciens WAV retirés de `public/` (dans l'historique git et `audio_backup/`). Vérifié dans Chromium : 6 thèmes décodés, stéréo, en boucle, aucune erreur. `morning` n'est utilisé par aucun thème (déjà le cas avant).
+
+**Défauts trouvés pendant le lot** : (1) l'encodeur Vorbis de libsndfile plante sans message quand on écrit un long fichier d'un bloc → écriture par blocs d'une seconde ; (2) filtres appliqués après le bouclage = petit saut à chaque tour → filtrage sur la boucle doublée.
+
+**Limite principale : je ne peux pas écouter.** Les mesures (`docs/MUSIC.md` : niveau, crête, raccord, brillance, largeur stéréo) disent que les fichiers sont propres, pas qu'ils sont beaux. Les sons de synthèse restent des sons de synthèse ; si le résultat ne convient pas, l'autre voie est une musique enregistrée sous licence libre (CC0 / CC-BY), à choisir à l'oreille. Les jingles (`fanfare`) et les bruitages n'ont pas été changés.
 
 ## Phase 2 / lot 15 — Restaurer une ancienne partie (détail, 19/12/2026)
 **But** : rendre utilisable l'archive `pixelbistro.legacy.slot.N` créée au lot 7 (texte brut de la sauvegarde d'avant v7, jamais effacé).

@@ -67,9 +67,10 @@ export class AudioLoader {
   /** Génère les URLs à essayer (OGG -> MP3 -> WAV) */
   private getUrls(path: string, preferCompressed: boolean): string[] {
     const base = path.replace(/\.(wav|ogg|mp3)$/i, "");
-    // Les assets livrés sont des WAV (conversion OGG non disponible sans ffmpeg) : WAV d'abord.
+    // Musique (lot 16) : livrée en OGG Vorbis (scripts/gen_music_bistro.py). Le reste : WAV. Le bon format d'abord,
+    // pour ne pas provoquer une requête 404 (erreur console) à chaque chargement.
     void preferCompressed;
-    return [`/audio/${base}.wav`, `/audio/${base}.ogg`];
+    return base.startsWith("music/") ? [`/audio/${base}.ogg`, `/audio/${base}.wav`] : [`/audio/${base}.wav`, `/audio/${base}.ogg`];
   }
 
   /** Charge un fichier audio avec fallback de format */
