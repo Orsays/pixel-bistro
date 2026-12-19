@@ -133,3 +133,9 @@
 }
 /* Réglage du jeu « Réduire les mouvements » : mêmes effets. */
 .mm-calm .mm-board, .mm-calm .mt, .mm-calm .mm-sheet { animation:none; }
+
+/* Anciennes parties (lot 15) */
+.mm-legacy { margin-top:10px; padding:8px 10px; border:2px dashed var(--line, #6b4b3a); border-radius:6px; }
+.mm-legacy h3 { margin:0 0 4px; font-size:1em; } .mm-legacy p { margin:0 0 6px; font-size:.85em; line-height:1.35; }
+.mm-legacy-row { display:flex; gap:6px; align-items:center; margin-top:4px; } .mm-legacy-row > span { flex:1; font-size:.9em; }
+.mm-legacy .mm-note { margin-top:6px; font-weight:bold; }

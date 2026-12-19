@@ -28,6 +28,7 @@ npm run check   # typecheck (src + tests + scripts) → vitest → build
 | 2 — lot 12 : journal de parties | ✅ Terminé et testé (aucune vraie partie mesurée) | 19/12/2026 | `src/systems/playlog.ts` : une ligne par service (réussi, raté, recommencé), export JSON/CSV dans les Réglages, `npm run calibrate` → `docs/CALIBRATION.md` ; 2 bugs de reprise de mi-journée trouvés et corrigés (compteurs remis à zéro, plantage à la première image) ; 12 tests + E2E `playlog` (16 contrôles) |
 | 2 — lot 13 : reprise de mi-journée complète, abandons | ✅ Terminé et testé | 19/12/2026 | argent gagné, quêtes, inventaire, drapeaux, livre et maîtrise gardés à la reprise ; échec après reprise = état d'avant-service (ingrédients rares rendus) ; abandons (retour au menu en plein service) notés dans le journal ; 1 test + E2E `playlog` (22 contrôles) |
 | 2 — lot 14 : HUD au PC, consigne de test | ✅ Terminé et testé | 19/12/2026 | inventaire des boutons du HUD avec souris capturée : 1 vrai blocage (tutoriel impossible à passer au PC) corrigé via le menu Pause ; touches affichées sur les boutons ; aide acceptée notée dans le journal (`skip`) ; `docs/PLAYTEST.md` ; E2E `hudpc` (14 contrôles) |
+| 2 — lot 15 : restaurer une ancienne partie | ✅ Terminé et testé | 19/12/2026 | menu « Parties enregistrées » → « Anciennes parties » : copie de l'archive d'avant v7 restaurée dans un emplacement vide (jamais d'écrasement), original téléchargeable ; 2 défauts du menu corrigés ; 3 tests + E2E `legacy` (12 contrôles) |
 | 2 — lots suivants | ⏳ À faire | | voir « Tâches restantes » |
 | 3 à 9 | ⏳ À faire | | voir roadmap |
 
@@ -69,6 +70,21 @@ Chaque point a été relu dans le code actuel, puis vérifié **dans le jeu** (v
 **Nouveau bug trouvé et corrigé** (révélé par la contre-épreuve d'occlusion) : dans `pickAt` (`game.ts`), n'importe quelle note dorée touchée par le rayon était prioritaire, même 1,9 m derrière un poste → viser l'évier et appuyer sur E pouvait ramasser une note au sol derrière lui. Désormais une note n'est prioritaire que si elle est dans la hitbox de l'objet touché en premier (posée sur l'îlot, une table, le passe-plat) ou à moins de 0,35 m derrière. Vérifié dans les deux sens (note derrière l'évier ignorée ; note posée sur l'îlot prioritaire).
 
 **Erreurs de test corrigées en cours de route** (pas des bugs du jeu) : la première version du contrôle « mur est de l'étage » passait pour une mauvaise raison (le joueur butait sur la table U2, pas sur le mur) ; le départ a été déplacé et le contrôle exige maintenant x ∈ [2,8 ; 2,95].
+
+## Phase 2 / lot 15 — Restaurer une ancienne partie (détail, 19/12/2026)
+**But** : rendre utilisable l'archive `pixelbistro.legacy.slot.N` créée au lot 7 (texte brut de la sauvegarde d'avant v7, jamais effacé).
+
+**Sauvegarde** (`src/core/save.ts`) : `legacyInfo(n)` (nom, jour, argent, version ; `ok: false` si illisible), `legacyList()`, `slotEmpty(n)` (lecture brute, sans archivage ni migration), `restoreTarget(n)` (son propre emplacement s'il est vide, sinon le premier vide, sinon null), `restoreLegacy(n, into)` (copie migrée en v7, champs de mi-journée retirés : la partie reprend au début du jour ; résultats `none` / `bad` / `full` / `taken` / `write`), `downloadLegacy(n)` (texte archivé tel quel).
+
+**Décisions** : la restauration **n'écrase jamais** une partie (emplacement vide obligatoire ; sinon message « exporte puis efface une partie ») ; l'archive reste en place et peut être restaurée plusieurs fois ; une archive illisible par le jeu reste listée et téléchargeable.
+
+**Menu** (`src/ui/menu.tsx`) : section « Anciennes parties » sous les emplacements (mode « Parties enregistrées » seulement), bouton « Restaurer une copie » avec confirmation (emplacement cible et « reprendra au début du jour N »), bouton « Télécharger l'original », message d'état.
+
+**Défauts trouvés et corrigés** (en écrivant le parcours) : (1) le bouton « Parties enregistrées » n'apparaissait que s'il existait une partie : un joueur ayant effacé ses emplacements n'avait plus accès à ses archives ; (2) dans la liste, les archives étaient lues avant les emplacements, alors que c'est la lecture d'un emplacement d'avant v7 qui crée l'archive.
+
+**Tests** : 3 tests dans `tests/core.test.ts` (résumé lisible / illisible ; copie dans un emplacement vide, partie en cours intacte, archive gardée, `taken`, `full`, `none`, `bad`, propre emplacement d'abord ; stockage plein). E2E `tests/e2e/legacy.mjs` (12 contrôles par la vraie interface, capture `docs/screens/legacy-menu.png` non regardée à l'œil).
+
+**Limites** : pas d'aperçu détaillé de l'ancienne partie (étoiles, améliorations) avant restauration ; textes vérifiés en français seulement ; la restauration repart au début du jour (une archive prise en plein service perd ce service, volontairement).
 
 ## Phase 2 / lot 14 — Boutons du HUD au PC et consigne de test (détail, 19/12/2026)
 **Constat** (E2E `hudpc`, vraie capture de souris dans Chromium) : pendant le service, un clic sur un bouton du HUD part au canvas. Inventaire :
@@ -236,6 +252,7 @@ Déplacement 1re personne, cuisine, service, économie (stocks, fournisseurs, ma
 - `tests/e2e/quests.mjs` : départ des quêtes, visite et plats via le bus, récompense et souvenir, note dorée → inventaire → étape, Journal et Collection, échec doux, bavardage en ville, persistance (25 vérifications).
 - `tests/e2e/hud.mjs` : colonne gauche du HUD (ardoise, Flow, quête) sans chevauchement en 1280×720 et 844×390, Flow éteint puis allumé par de vraies commandes parfaites, quête la plus avancée, touche J, touche V, toucher en tactile, suivi choisi dans le Journal et conservé après rechargement, mode infini (17 contrôles).
 - `tests/e2e/cellar.mjs` : trappe inactive au jour 14 ; au jour 15, visée réelle (rayon, portée, murs), invite, panneau, pause sans écran Pause, bocal rangé (clic), 2 ingrédients utilisés et bonus dans les stats, plafond, Échap, mise en page 1280×720 / 390×844, reprise de mi-journée sans duplication, persistance au jour suivant (19 contrôles).
+- `tests/e2e/legacy.mjs` : anciennes parties par le menu (archive montrée, copie restaurée dans un emplacement vide, plus de place, original téléchargé, copie jouée, accès sans partie en cours), 12 contrôles.
 - `tests/e2e/hudpc.mjs` : boutons du HUD au PC avec vraie capture de souris (Échap, B, Tab, tutoriel passé depuis la pause, tactile), 14 contrôles.
 - `tests/e2e/playlog.mjs` : journal de parties (arrivées, sauvegarde et reprise de mi-journée avec clients, réussite / échec / recommencer, exports JSON et CSV, effacement), 16 contrôles.
 - `tests/e2e/world.mjs` : collisions, escalier, étage, occlusion (avec contre-épreuve), priorité des notes, Tab, sprint remappable, mode tactile B (20 vérifications).
@@ -247,7 +264,7 @@ Déplacement 1re personne, cuisine, service, économie (stocks, fournisseurs, ma
 
 ## Tâches restantes immédiates
 0. Faire jouer 2–3 personnes (consigne : `docs/PLAYTEST.md`) (jours 1–15), récupérer leurs exports JSON, lancer `npm run calibrate`, puis ajuster les profils des simulateurs.
-1. Phase 2, suite : ~~quêtes à la reprise de mi-journée~~ (lot 13) ; ingrédients rares dans l'écran Collection ; éventuellement un bouton « restaurer l'ancienne sauvegarde » dans le menu (`loadLegacy`).
+1. Phase 2, suite : ~~quêtes à la reprise de mi-journée~~ (lot 13) ; ingrédients rares dans l'écran Collection ; ~~bouton « restaurer l'ancienne sauvegarde »~~ (lot 15).
 2. ~~Rendre `scripts/balance.ts` exécutable~~ (fait, lot 10). Rééquilibrage du début fait (lot 11) ; suite : mesurer de vraies parties (jours 9–14), et rapprocher les deux simulateurs. Ancienne note : : `vite-node` absent de `node_modules` (le README indique `npx vite-node`). Option : ajouter `tsx` ou `vite-node` en devDependency, puis script `npm run balance`. Le script a été retiré de `package.json` pour ne pas laisser une commande cassée.
 3. Mettre à jour README et QA_REPORT (chiffres obsolètes).
 

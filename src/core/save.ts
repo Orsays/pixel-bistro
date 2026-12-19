@@ -228,6 +228,43 @@ export function loadSlot(n: number): SaveData | null {
 }
 /** Texte brut archivé de l'ancienne sauvegarde de l'emplacement n (null s'il n'y en a pas). */
 export function loadLegacy(n: number): string | null { try { return localStorage.getItem(legacyKey(n)); } catch { return null; } }
+/** Ancienne partie archivée (lot 15) : résumé pour le menu ; `ok: false` si le texte archivé est illisible (il reste
+ *  téléchargeable tel quel, jamais effacé). */
+export type LegacyInfo = { n: number; ok: true; v: number; name: string; day: number; money: number } | { n: number; ok: false };
+export function legacyInfo(n: number): LegacyInfo | null {
+  const text = loadLegacy(n); if (text === null) return null;
+  const v = rawVersion(text); let d: SaveData | null = null;
+  try { d = v === null ? null : migrate(JSON.parse(text)); } catch { d = null; }
+  return d && v !== null ? { n, ok: true, v, name: d.playerName, day: d.day, money: d.money } : { n, ok: false };
+}
+export const legacyList = (): LegacyInfo[] => [1, 2, 3].map(legacyInfo).filter((x): x is LegacyInfo => x !== null);
+/** Emplacement sans sauvegarde principale (lecture brute : pas d'archivage ni de migration en passant). */
+export function slotEmpty(n: number) { try { return localStorage.getItem(slotKey(n)) === null; } catch { return false; } }
+/** Emplacement où restaurer l'archive n : son propre emplacement s'il est vide, sinon le premier vide ; null si tout est pris. */
+export const restoreTarget = (n: number): number | null => (slotEmpty(n) ? n : [1, 2, 3].find(slotEmpty) ?? null);
+/** Champs d'une sauvegarde en plein service : retirés à la restauration (la partie reprend au début du jour). */
+const MIDDAY_FIELDS = ["_midDay", "_midDayTime", "_midDayFrac", "_midDayBoosts", "_midDayStats", "_midDayReal", "_midDayLive", "service", "kitchen", "player", "time", "frac"] as const;
+export type RestoreResult = { ok: true; slot: number } | { ok: false; reason: "none" | "bad" | "full" | "taken" | "write" };
+/** Restaure une COPIE de l'archive n (migrée en v7) dans l'emplacement `into` (par défaut : restoreTarget). N'écrase
+ *  jamais une partie : l'emplacement doit être vide. L'archive reste en place (on peut la restaurer de nouveau). */
+export function restoreLegacy(n: number, into: number | null = restoreTarget(n)): RestoreResult {
+  const text = loadLegacy(n); if (text === null) return { ok: false, reason: "none" };
+  let d: SaveData | null = null; try { d = migrate(JSON.parse(text)); } catch { d = null; }
+  if (!d) return { ok: false, reason: "bad" };
+  if (into === null) return { ok: false, reason: "full" };
+  if (!slotEmpty(into)) return { ok: false, reason: "taken" };
+  for (const k of MIDDAY_FIELDS) delete (d as unknown as Record<string, unknown>)[k];
+  return writeSlot(into, d) ? { ok: true, slot: into } : { ok: false, reason: "write" };
+}
+/** Télécharge le texte archivé tel quel (même illisible pour le jeu, il n'est jamais perdu). */
+export function downloadLegacy(n: number) {
+  const text = loadLegacy(n); if (text === null) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  a.download = `pixel-bistro-ancienne-partie-${n}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
 /** Écrit un emplacement. La copie de secours reçoit la sauvegarde PRÉCÉDENTE valide (avant : copie identique écrite
  *  en même temps et jamais relue — elle ne protégeait de rien). */
 export function writeSlot(n: number, d: SaveData) {

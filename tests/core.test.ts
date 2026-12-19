@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { migrate, newSave, SAVE_VERSION, importSave, exportSave, writeSlot, loadSlot, deleteSlot, loadLegacy, legacyKey } from "../src/core/save";
+import { migrate, newSave, SAVE_VERSION, importSave, exportSave, writeSlot, loadSlot, deleteSlot, loadLegacy, legacyKey, legacyInfo, legacyList, restoreTarget, restoreLegacy, slotEmpty } from "../src/core/save";
 import { computeStats, orderTotal, computeTip, unlockedRecipes, activeTables, buyUpgrade, upgradeState, empSpeed, hireEmployee, upgradeEmployee } from "../src/gameplay/progression";
 import { RECIPE_BY_ID } from "../src/data/recipes";
 import { dayDef } from "../src/data/days";
@@ -51,6 +51,42 @@ describe("sauvegarde : robustesse", () => {
     mem.set("pixelbistro.slot.2", JSON.stringify({ ...old, money: 5 })); loadSlot(2); expect(loadLegacy(2)).toBe(raw);
     writeSlot(3, newSave("B")); loadSlot(3); expect(loadLegacy(3)).toBeNull();
     deleteSlot(2); expect(loadSlot(2)).toBeNull(); expect(loadLegacy(2)).toBe(raw); // archive jamais effacée
+  });
+  it("lot 15 : ancienne partie résumée pour le menu (lisible ou non), liste des archives", () => {
+    mem.clear();
+    expect(legacyInfo(1)).toBeNull(); expect(legacyList()).toEqual([]);
+    mem.set(legacyKey(1), JSON.stringify({ ...newSave("Léa"), v: 6, day: 9, money: 210 }));
+    mem.set(legacyKey(3), "{abîmée");
+    expect(legacyInfo(1)).toEqual({ n: 1, ok: true, v: 6, name: "Léa", day: 9, money: 210 });
+    expect(legacyInfo(3)).toEqual({ n: 3, ok: false });
+    expect(legacyList().map((l) => l.n)).toEqual([1, 3]);
+  });
+  it("lot 15 : restauration = copie dans un emplacement vide, jamais d'écrasement, archive gardée", () => {
+    mem.clear();
+    const old: any = { ...newSave("Léa"), v: 6, day: 9, money: 210, choices: { ours3: "b" }, _midDay: true, _midDayTime: 50, service: { custs: [] }, kitchen: {}, player: { x: 1 } };
+    const raw = JSON.stringify(old); mem.set(legacyKey(2), raw);
+    writeSlot(2, newSave("Actuelle"));
+    expect(slotEmpty(2)).toBe(false); expect(restoreTarget(2)).toBe(1);
+    const r = restoreLegacy(2);
+    expect(r).toEqual({ ok: true, slot: 1 });
+    const back = loadSlot(1)!;
+    expect(back.playerName).toBe("Léa"); expect(back.day).toBe(9); expect(back.money).toBe(210); expect(back.v).toBe(SAVE_VERSION);
+    expect(back._midDay).toBeUndefined(); expect(back.service).toBeUndefined(); expect(back.player).toBeUndefined(); // reprend au début du jour
+    expect(loadSlot(2)!.playerName).toBe("Actuelle"); // partie en cours intacte
+    expect(loadLegacy(2)).toBe(raw); // archive gardée telle quelle
+    expect(restoreLegacy(2, 2)).toEqual({ ok: false, reason: "taken" });
+    expect(restoreLegacy(2)).toEqual({ ok: true, slot: 3 }); // une seconde copie va dans le dernier emplacement vide
+    expect(restoreTarget(2)).toBeNull(); expect(restoreLegacy(2)).toEqual({ ok: false, reason: "full" });
+    expect(restoreLegacy(1)).toEqual({ ok: false, reason: "none" });
+    mem.set(legacyKey(1), "{abîmée"); deleteSlot(3);
+    expect(restoreLegacy(1)).toEqual({ ok: false, reason: "bad" }); expect(slotEmpty(3)).toBe(true);
+    deleteSlot(2); expect(restoreTarget(2)).toBe(2); // son propre emplacement d'abord, s'il est libre
+  });
+  it("lot 15 : stockage plein pendant la restauration → échec propre, emplacement toujours vide", () => {
+    mem.clear(); mem.set(legacyKey(1), JSON.stringify({ ...newSave("Z"), v: 6 }));
+    const ls = (globalThis as any).localStorage, set = ls.setItem; ls.setItem = () => { throw new Error("plein"); };
+    expect(restoreLegacy(1)).toEqual({ ok: false, reason: "write" });
+    ls.setItem = set; expect(slotEmpty(1)).toBe(true);
   });
   it("v7 : principale corrompue et secours en v6 → le secours est archivé et chargé", () => {
     mem.clear(); const bak = JSON.stringify({ ...newSave("C"), v: 6, money: 9 });

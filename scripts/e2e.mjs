@@ -11,7 +11,7 @@ const runSuite = (file, env) => new Promise((resolve) => {
   c.on("close", (code) => resolve(code ?? 1));
 });
 
-const E2E_SUITES = ["play", "mastery", "world", "story", "relations", "quests", "cellar", "hud", "hudpc", "playlog"];
+const E2E_SUITES = ["play", "mastery", "world", "story", "relations", "quests", "cellar", "hud", "hudpc", "playlog", "legacy"];
 const only = process.argv.slice(2);
 const suites = only.length ? only : E2E_SUITES;
 

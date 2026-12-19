@@ -7,7 +7,7 @@ import { t } from "./i18n";
 import { ui } from "./store";
 import { game } from "../gameplay/game";
 import { getSettings, updateSettings } from "../core/settings";
-import { loadSlot, writeSlot, deleteSlot, downloadSave, importSave, type SaveData } from "../core/save";
+import { loadSlot, writeSlot, deleteSlot, downloadSave, importSave, legacyList, restoreTarget, restoreLegacy, downloadLegacy, type SaveData, type LegacyInfo } from "../core/save";
 import { audio } from "../audio/audio";
 import { Icon } from "./icons";
 import { openSettings } from "./screens";
@@ -103,7 +103,7 @@ export function MainMenu() {
           {last && <span className="mt-meta"><Stars n={starsOf(last.d!)} /><em>{t("ui.lastSession", { d: ago(last.d!.updated) })}</em></span>}
         </Ticket>
         <Ticket icon="sparkle" label={t("ui.newGame")} onClick={() => setSub("new")} />
-        {last && <Ticket icon="cabinet" label={t("ui.savedGames")} onClick={() => setSub("slots")} />}
+        {(last || legacyList().length > 0) && <Ticket icon="cabinet" label={t("ui.savedGames")} onClick={() => setSub("slots")} />}
         <Ticket icon="book" label={t("book.open")} onClick={() => game.openBook()} />
         {endl && <Ticket icon="clock" label={t("ui.endless")} onClick={() => setSub("endless")} />}
         <Ticket icon="frame" label={t("ui.collection")} onClick={() => ui.set({ screen: "collection" })} />
@@ -127,9 +127,20 @@ function Slots({ mode, onBack, launch, leaving }: { mode: "continue" | "new" | "
   const [naming, setNaming] = useState<number | null>(null);
   const [confirm, setConfirm] = useState<{ n: number; d: SaveData; why: "replace" | "delete" } | null>(null);
   const [name, setName] = useState(t("ui.defaultName")); const [look, setLook] = useState(0);
+  // Anciennes parties (lot 15) : restauration d'une copie de l'archive d'avant v7, dans un emplacement vide seulement.
+  const [restore, setRestore] = useState<{ info: Extract<LegacyInfo, { ok: true }>; into: number } | null>(null);
+  const [note, setNote] = useState("");
   const box = useRef<HTMLDivElement>(null);
-  const back = confirm ? () => setConfirm(null) : naming !== null ? () => setNaming(null) : onBack;
-  useMenuNav(box, back, `${rev}|${naming}|${confirm?.n}|${confirm?.why}`);
+  const back = restore ? () => setRestore(null) : confirm ? () => setConfirm(null) : naming !== null ? () => setNaming(null) : onBack;
+  useMenuNav(box, back, `${rev}|${naming}|${confirm?.n}|${confirm?.why}|${restore?.info.n}|${note}`);
+  const askRestore = (info: Extract<LegacyInfo, { ok: true }>) => { const into = restoreTarget(info.n); if (into === null) { setNote(t("ui.legacyFull")); return; } setNote(""); setRestore({ info, into }); };
+  const doRestore = () => {
+    if (!restore) return; const r = restoreLegacy(restore.info.n, restore.into); setRestore(null);
+    setNote(r.ok ? t("ui.legacyDone", { m: r.slot }) : t(r.reason === "full" || r.reason === "taken" ? "ui.legacyFull" : "ui.legacyFail")); setRev((x) => x + 1);
+  };
+  // Emplacements lus AVANT les archives : la lecture d'un emplacement d'avant v7 crée son archive (loadSlot).
+  const list = slots();
+  const legacy = mode === "continue" ? legacyList() : [];
   const play = (n: number, d: SaveData | null) => {
     audio.start();
     if (mode === "new") { if (d) setConfirm({ n, d, why: "replace" }); else setNaming(n); return; }
@@ -145,7 +156,15 @@ function Slots({ mode, onBack, launch, leaving }: { mode: "continue" | "new" | "
     <div className={"screen mmenu mm-sub" + (leaving ? " leaving" : "") + (getSettings().reduceMotion ? " mm-calm" : "")}>
       <div className="mm-sheet" ref={box} role="dialog" aria-label={title}>
         <h2 className="mm-head"><Icon name={mode === "new" ? "sparkle" : "cabinet"} />{naming !== null ? t("ui.newGame") : title}</h2>
-        {confirm ? (
+        {restore ? (
+          <div className="mm-confirm" data-legacy-confirm>
+            <p>{t("ui.legacyConfirm", { a: restore.info.name, d: restore.info.day, m: restore.into })}</p>
+            <div className="mm-row">
+              <button data-nav className="mm-btn primary" onClick={doRestore}><Icon name="upload" />{t("ui.legacyRestore")}</button>
+              <button data-nav className="mm-btn" onClick={() => setRestore(null)}>{t("ui.back")}</button>
+            </div>
+          </div>
+        ) : confirm ? (
           <div className="mm-confirm">
             <p>{t(confirm.why === "replace" ? "ui.confirmReplace" : "ui.confirmDelete", { n: confirm.d.playerName, d: confirm.d.day })}</p>
             <div className="mm-row">
@@ -168,7 +187,7 @@ function Slots({ mode, onBack, launch, leaving }: { mode: "continue" | "new" | "
           </div>
         ) : (
           <>
-            {slots().map(({ n, d }) => {
+            {list.map(({ n, d }) => {
               const off = mode !== "new" && (!d || (mode === "endless" && !d.endless.unlocked));
               return (
                 <div key={n + "|" + rev} className="mm-slot">
@@ -187,6 +206,20 @@ function Slots({ mode, onBack, launch, leaving }: { mode: "continue" | "new" | "
                 </div>
               );
             })}
+            {legacy.length > 0 && (
+              <section className="mm-legacy" data-legacy={legacy.length}>
+                <h3>{t("ui.legacyTitle")}</h3>
+                <p>{t("ui.legacyDesc")}</p>
+                {legacy.map((l) => (
+                  <div key={l.n + "|" + rev} className="mm-legacy-row" data-legacy-slot={l.n}>
+                    <span>{l.ok ? t("ui.legacyRow", { n: l.n, a: l.name, d: l.day, m: l.money }) : t("ui.legacyBad", { n: l.n })}</span>
+                    {l.ok && <button data-nav className="mm-chip" data-legacy-restore={l.n} onClick={() => askRestore(l)}><Icon name="upload" />{t("ui.legacyRestore")}</button>}
+                    <button data-nav className="mm-chip mm-icon" data-legacy-download={l.n} onClick={() => downloadLegacy(l.n)} title={t("ui.legacyDownload")} aria-label={`${t("ui.legacyDownload")} ${t("ui.slot", { n: l.n })}`}><Icon name="download" /></button>
+                  </div>
+                ))}
+                {note && <p className="mm-note" role="status">{note}</p>}
+              </section>
+            )}
             <div className="mm-row">
               <label data-nav tabIndex={0} className="mm-btn" onKeyDown={(e) => { if (e.code === "Enter" || e.code === "Space") { e.preventDefault(); (e.currentTarget.querySelector("input") as HTMLInputElement).click(); } }}><Icon name="upload" />{t("ui.import")}<input type="file" accept=".json,application/json" onChange={async (e) => {
                 const f = e.target.files?.[0]; if (!f) return; const s = importSave(await f.text());
