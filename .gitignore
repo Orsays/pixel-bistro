@@ -9,3 +9,7 @@ audio_backup/
 
 # Cache Python des scripts audio
 __pycache__/
+
+# Secrets (clé ElevenLabs, etc.) : jamais dans git
+.env
+.env.*

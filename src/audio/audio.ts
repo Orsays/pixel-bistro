@@ -437,10 +437,17 @@ class AudioEngine {
       sizzle: [ "sfx/kitchen/sizzle_00.ogg", "sfx/kitchen/sizzle_01.ogg", "sfx/kitchen/sizzle_02.ogg", "sfx/kitchen/sizzle_03.ogg" ],
       ding: "sfx/kitchen/oven_ding.ogg",
       worry: "sfx/ui/error.ogg",
-      // note / chord / combo / perfect / jingle / blip : synthèse (hauteur liée au jeu, gamme montante)
+      // Lot 20 (ElevenLabs) : avant, ces sons étaient synthétisés (ondes triangle). « note » garde sa gamme montante :
+      // hauteur = +1 demi-ton par ingrédient (opt.i). « blip » (voix des personnages) et « step » restent synthétisés.
+      note: "sfx/game/note.ogg",
+      chord: "sfx/game/chord.ogg",
+      combo: "sfx/game/combo.ogg",
+      perfect: "sfx/game/perfect.ogg",
+      jingle: "sfx/game/jingle.ogg",
+      flowEnter: "sfx/game/flow_enter.ogg",
       bell: "sfx/money/register_open.ogg",
       stamp: "sfx/ui/notification.ogg",
-      happy: "sfx/customers/customer_arrive_00.ogg",
+      happy: "sfx/game/happy.ogg",
       coin: [ "sfx/money/coin_00.ogg", "sfx/money/coin_01.ogg", "sfx/money/coin_02.ogg", "sfx/money/coin_03.ogg" ],
       trash: "sfx/plates/dirty_plate_00.ogg",
       door: ["sfx/doors/door_open_00.ogg", "sfx/doors/door_open_01.ogg", "sfx/doors/door_open_02.ogg"],
@@ -457,7 +464,7 @@ class AudioEngine {
       let buffer: AudioBuffer | undefined;
       try { buffer = await audioLoader.load(file, true); } catch { buffer = undefined; }
       if (buffer && this.ctx) {
-        this.playBuffer(buffer, this.sfxG, v);
+        this.playBuffer(buffer, this.sfxG, name === "note" ? Math.pow(2, Math.min(12, i) / 12) : v);
         const d = duckDb(name); if (d) this.duck(d);
         return;
       }
