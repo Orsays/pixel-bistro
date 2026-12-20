@@ -33,7 +33,7 @@ npm run check   # typecheck (src + tests + scripts) → vitest → build
 | 2 — lot 17 : ingrédients rares dans la Collection | ✅ Terminé et testé | 19/12/2026 | section « Ingrédients rares » : 6 cases (trouvé = obtenu une fois, stock, bonus ; sinon verrouillé) ; `rareCatalog` ; 1 test + 3 contrôles dans l'E2E `cellar` |
 | 2 — lot 18 : écrans mesurés, ville et boutiques au PC | ✅ Terminé et testé | 19/12/2026 | audit de mise en page automatique (15 écrans × 2 tailles) ; 3 vrais bugs corrigés (clic perdu pendant l'écriture des répliques, un clic = achat, sélection du catalogue qui changeait d'article) ; textes à 12 px minimum, curseurs à 24 px ; E2E `layout` et `townpc` |
 | 2 — lot 19 : pourquoi les simulateurs divergent | ✅ Diagnostic chiffré, **aucun réglage changé** | 19/12/2026 | 3 causes mesurées (`npm run simcompare` → `docs/SIM_COMPARE.md`) : profils non équivalents, progression de la capacité, balanceSim sans aucune perte d'impatience ; options `queueEff` (balanceSim) et `speed` (flowSim) ; « fâchés » ajoutés au calibrage ; 3 tests |
-| 2 — lot 20 : effets sonores ElevenLabs | ✅ Générés et branchés, **non écoutés** ; musique impossible (offre gratuite) | 20/12/2026 | 46 prises ElevenLabs → 103 fichiers OGG (interface, cuisine, argent, portes, pas, orage, 14 ambiances en boucle) + 7 sons de jeu avant synthétisés ; audio 126 → 9 Mo ; usage NON commercial ; `docs/AUDIO_SOURCES.md` |
+| 2 — lot 20 : effets ElevenLabs | ↩️ Annulé à la demande du joueur | 20/12/2026 | commit `ad2cb8e` annulé : anciens effets WAV rétablis (sources ElevenLabs et scripts récupérables dans ce commit) ; seule l'exclusion de `.env` dans `.gitignore` est gardée (clé ElevenLabs) ; musique du lot 16 inchangée |
 | 2 — lots suivants | ⏳ À faire | | voir « Tâches restantes » |
 | 3 à 9 | ⏳ À faire | | voir roadmap |
 
@@ -75,21 +75,6 @@ Chaque point a été relu dans le code actuel, puis vérifié **dans le jeu** (v
 **Nouveau bug trouvé et corrigé** (révélé par la contre-épreuve d'occlusion) : dans `pickAt` (`game.ts`), n'importe quelle note dorée touchée par le rayon était prioritaire, même 1,9 m derrière un poste → viser l'évier et appuyer sur E pouvait ramasser une note au sol derrière lui. Désormais une note n'est prioritaire que si elle est dans la hitbox de l'objet touché en premier (posée sur l'îlot, une table, le passe-plat) ou à moins de 0,35 m derrière. Vérifié dans les deux sens (note derrière l'évier ignorée ; note posée sur l'îlot prioritaire).
 
 **Erreurs de test corrigées en cours de route** (pas des bugs du jeu) : la première version du contrôle « mur est de l'étage » passait pour une mauvaise raison (le joueur butait sur la table U2, pas sur le mur) ; le départ a été déplacé et le contrôle exige maintenant x ∈ [2,8 ; 2,95].
-
-## Phase 2 / lot 20 — Effets sonores ElevenLabs (détail, 20/12/2026)
-**Demande** : remplacer toutes les musiques et tous les effets par des sons ElevenLabs.
-
-**Clé** : créée par `npx @elevenlabs/cli onboard connect` (approuvée dans le navigateur), rangée dans `.env` (ajouté à `.gitignore` ; jamais lue ni affichée). Lue par Node seulement (`node --env-file=.env`), jamais par le jeu ni le navigateur.
-
-**Musique : impossible.** L'API musique répond 402 `paid_plan_required` sur l'offre gratuite. La musique reste celle du lot 16 (générée localement).
-
-**Effets** : `scripts/gen_sfx_elevenlabs.mjs` (46 consignes, modèle `eleven_text_to_sound_v3`, budget plafonné, un son déjà généré n'est jamais regénéré, sources brutes dans `audio_src/elevenlabs/` versionnées) puis `scripts/process_sfx.py` (découpe des séries, variantes de hauteur, niveaux alignés sur les anciens fichiers, boucles gardées telles quelles, OGG). Résultat : 103 fichiers + 7 sons de jeu qui étaient synthétisés (note avec sa gamme montante, accord, combo, parfait, jingle de fin de journée, entrée en Flow, client content). Restent synthétisés : voix « blip » des personnages, pas génériques `step`. Anciens WAV retirés de `public/` (dans l'historique git et `audio_backup/`) ; le chargeur lit l'OGG d'abord.
-
-**Défauts trouvés en mesurant** : « quatre pièces séparées » a donné une cascade → regénéré en une pièce + 3 variantes de hauteur ; « huit coups de couteau » n'en contient que 4 (4 variantes de hauteur ajoutées) ; prises de pas : 5 à 8 pas réels selon le sol (complétées par variantes).
-
-**Vérifié** : 111 OGG décodés dans Chromium, aucun 404, 12 sons joués par le vrai moteur ; `npm run check` et 13 parcours e2e OK.
-
-**Limites** : **personne n'a écouté** les sons ; **licence non commerciale** (offre gratuite) — à regénérer avec une offre payante avant toute vente ; crédits : mon estimation (40/s) dit ~7 270, le compteur ElevenLabs n'en affiche que 240 utilisés (écart non expliqué).
 
 ## Phase 2 / lot 19 — Pourquoi balanceSim et flowSim divergent (détail, 19/12/2026)
 **Outil** : `npm run simcompare` (`scripts/simcompare.ts`) → `docs/SIM_COMPARE.md`. balanceSim expose ses grandeurs internes (`DayRow.model` : arrivées, secondes par client, capacité, perte, réputation) ; flowSim expose le temps de préparation moyen (`DayResult.prep`) et accepte une vitesse imposée (`speed`).

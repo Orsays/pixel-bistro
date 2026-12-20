@@ -342,7 +342,7 @@ export class WeatherAudio {
     if (!this.ctx) return undefined;
 
     try {
-      // Loader partagé : cache + repli de format (assets livrés en .ogg depuis le lot 20)
+      // Loader partagé : cache + repli de format (les assets livrés sont des .wav, pas des .ogg)
       return await audioLoader.load(path, true);
     } catch (e) {
       console.warn(`[WeatherAudio] Failed to load ${path}:`, e);
